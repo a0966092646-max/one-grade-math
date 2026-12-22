@@ -158,6 +158,12 @@
     #practice-title { font-weight: 700; scroll-margin-top: 80px; }
     #practice-score { font-size: 20px; }
     @media (max-width: 480px) { .opt-grid { grid-template-columns: 1fr; } }
+    .opt-btn.picked { background: #fef08a; border-color: #ca8a04; font-weight: 700; }
+    @media print {
+      body > *:not(#practice-panel), #practice-panel > .toolbar, #stats-bar, #exam-bar { display: none !important; }
+      #practice-panel { border: 0; padding: 0; margin: 0; }
+      .q-card { break-inside: avoid; }
+    }
   </style>
 </head>
 <body class="zhuyin">
@@ -211,8 +217,10 @@
         <option value="8" selected>8 題</option>
         <option value="10">10 題</option>
         <option value="15">15 題</option>
+        <option value="20">20 題</option>
       </select>
       <button class="btn primary" type="button" onclick="startMixedPractice()">開始混合練習</button>
+      <button class="btn primary" type="button" onclick="startExam()">考卷模式</button>
     </div>
   </div>
 
@@ -226,6 +234,7 @@
     <div id="practice-title">請點選任一單元的「單元練習」，或在上方依年級分冊勾選範圍後按「開始混合練習」。</div>
     <div id="practice-score" style="margin:6px 0 12px; color:#4b5563;"></div>
     <div id="practice-list"></div>
+    <div id="exam-bar" class="toolbar"></div>
   </div>
 
   <h2>錯題本與重練（localStorage）</h2>
@@ -788,6 +797,7 @@
       answers = {};
       score = 0;
       clearedCount = 0;
+      exam = submitted = warned = false;
       $("practice-title").textContent = title;
       renderWrongBook();
       renderPractice();
@@ -797,6 +807,44 @@
       const u = ALL_UNITS.find(x => x.id === id);
       start(`單元練習：${u.termLabel}・${u.text}`, questionsOf(id));
     }
+    let exam = false, submitted = false, warned = false;
+
+    function startExam() {
+      startMixedPractice();
+      if (!document.querySelectorAll(".scope-unit:checked").length) return;
+      exam = true;
+      $("practice-title").textContent = `數學考卷（共 ${currentQuestions.length} 題，滿分 100 分）`;
+      renderPractice();
+    }
+    function submitExam() {
+      const left = currentQuestions.length - Object.keys(answers).length;
+      if (left && !warned) {
+        warned = true;
+        renderPractice();
+        return;
+      }
+      submitted = true;
+      score = 0;
+      currentQuestions.forEach((item, i) => grade(item, answers[i] ?? "沒有作答"));
+      renderPractice();
+      $("practice-title").scrollIntoView({ behavior: "smooth" });
+    }
+    function grade(item, picked) {
+      const ok = picked === item.ans;
+      recordTermStat(item.term, ok);
+      if (ok) {
+        score += 1;
+        if (item.isWrongReview) { clearedCount += 1; removeWrongQuestion(item.key); }
+        return;
+      }
+      const book = loadWrongBook();
+      const old = book.find(x => x.key === item.key);
+      if (old) { old.count += 1; old.lastPicked = picked; }
+      else book.unshift({ key: item.key, unitTitle: item.unitTitle, q: item.q, ans: item.ans, exp: item.exp, lastPicked: picked, count: 1 });
+      save(STORAGE_KEY, book);
+      renderWrongBook();
+    }
+
     function startMixedPractice() {
       const ids = [...document.querySelectorAll(".scope-unit:checked")].map(el => el.value);
       if (!ids.length) { alert("請至少勾選 1 個單元。"); return; }
@@ -823,29 +871,29 @@
       return html ? `<div class="visual-box">${html}</div>` : "";
     }
     function renderPractice() {
-      $("practice-score").textContent = `得分：${score} / ${currentQuestions.length}`;
+      const hidden = exam && !submitted;
+      const total = currentQuestions.length;
+      $("practice-score").textContent = hidden
+        ? `姓名：＿＿＿＿　已作答 ${Object.keys(answers).length} / ${total}`
+        : exam ? `考試成績：${Math.round(score / total * 100)} 分（答對 ${score} / ${total} 題）` : `得分：${score} / ${total}`;
       $("practice-list").innerHTML = currentQuestions.map((item, i) => {
-        const chosen = answers[i], done = chosen !== undefined;
-        const opts = item.opts.map((o, j) => `<button type="button" class="opt-btn${done && o === item.ans ? " ok" : done && o === chosen ? " bad" : ""}" ${done ? "disabled" : ""} onclick="pickAns(${i},${j})">${o}</button>`).join("");
+        const chosen = answers[i], done = hidden ? false : submitted || chosen !== undefined;
+        const opts = item.opts.map((o, j) => `<button type="button" class="opt-btn${done && o === item.ans ? " ok" : done && o === chosen ? " bad" : ""}${hidden && o === chosen ? " picked" : ""}" ${done ? "disabled" : ""} onclick="pickAns(${i},${j})">${o}</button>`).join("");
         const fb = done ? `<div style="margin-top:8px">${chosen === item.ans ? "✅ 答對了！" : "❌ 答錯了（已加入錯題本）。"} ${item.exp}</div>` : "";
-        return `<div class="q-card"><div class="stat-term">[${item.unitTitle}]</div><div style="font-weight:600">${i + 1}. ${item.q}</div>${renderVisual(item)}<div class="opt-grid">${opts}</div>${fb}</div>`;
+        return `<div class="q-card">${exam ? "" : `<div class="stat-term">[${item.unitTitle}]</div>`}<div style="font-weight:600">${i + 1}. ${item.q}</div>${renderVisual(item)}<div class="opt-grid">${opts}</div>${fb}</div>`;
       }).join("");
+      const left = total - Object.keys(answers).length;
+      $("exam-bar").innerHTML = !exam ? "" : (hidden ? `<button class="btn primary" type="button" onclick="submitExam()">${warned && left ? `還有 ${left} 題沒寫，再按一次交卷` : "交卷"}</button>` : `<button class="btn primary" type="button" onclick="startExam()">再考一次</button>`) + `<button class="btn" type="button" onclick="window.print()">列印考卷</button>`;
     }
     function pickAns(i, j) {
-      if (answers[i] !== undefined) return;
-      const item = currentQuestions[i], picked = item.opts[j], ok = picked === item.ans;
-      answers[i] = picked;
-      recordTermStat(item.term, ok);
-      if (ok) {
-        score += 1;
-        if (item.isWrongReview) { clearedCount += 1; removeWrongQuestion(item.key); }
+      const item = currentQuestions[i];
+      if (exam) {
+        if (submitted) return;
+        answers[i] = item.opts[j];
       } else {
-        const book = loadWrongBook();
-        const old = book.find(x => x.key === item.key);
-        if (old) { old.count += 1; old.lastPicked = picked; }
-        else book.unshift({ key: item.key, unitTitle: item.unitTitle, q: item.q, ans: item.ans, exp: item.exp, lastPicked: picked, count: 1 });
-        save(STORAGE_KEY, book);
-        renderWrongBook();
+        if (answers[i] !== undefined) return;
+        answers[i] = item.opts[j];
+        grade(item, item.opts[j]);
       }
       renderPractice();
     }
