@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一年級應用數學小遊戲</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif; background:linear-gradient(180deg,#fff7d6 0%,#ffe9f3 55%,#d6f0ff 100%); min-height:100vh; color:#333; padding:16px; }
+  .wrap { max-width:640px; margin:0 auto; }
+  header { text-align:center; padding:8px 0 4px; }
+  h1 { margin:4px 0; font-size:32px; letter-spacing:1px; line-height:1.5; }
+  .sub { color:#777; font-size:16px; margin:0 0 10px; line-height:1.6; }
+  .card { background:white; border-radius:24px; padding:22px; box-shadow:0 6px 0 rgba(0,0,0,.06),0 12px 28px rgba(0,0,0,.10); margin-top:14px; }
+  .label { font-size:18px; font-weight:bold; margin:16px 0 10px; }
+  .label:first-child { margin-top:0; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; }
+  button { font-family:inherit; cursor:pointer; border:none; transition:transform .08s ease,filter .15s ease; }
+  button:active { transform:scale(.96); }
+  button:disabled { opacity:.55; cursor:default; }
+  .choice { flex:1 1 42%; font-size:19px; font-weight:bold; padding:14px 8px; border-radius:16px; background:#eef4ff; color:#33507a; border:3px solid transparent; min-height:62px; line-height:1.5; }
+  .choice.narrow { flex-basis:30%; }
+  .choice.selected { background:#ffd93d; border-color:#f0a500; color:#5b3d00; }
+  .choice:hover { filter:brightness(1.04); }
+  .big-btn { width:100%; font-size:23px; font-weight:bold; padding:17px 12px; border-radius:18px; background:#ff6b6b; color:white; box-shadow:0 5px 0 #c94f4f; margin-top:18px; line-height:1.5; }
+  .big-btn.green { background:#2ecc71; box-shadow:0 5px 0 #1e9e57; }
+  .big-btn.blue { background:#4aa3ff; box-shadow:0 5px 0 #2b7cd3; }
+  .big-btn.orange { background:#ff9f43; box-shadow:0 5px 0 #d97e1f; }
+  .big-btn.purple { background:#9b6bff; box-shadow:0 5px 0 #7647d9; }
+  .half-row { display:flex; gap:10px; }
+  .half-row .big-btn { margin-top:12px; }
+  .toggle-btn { width:100%; font-size:19px; font-weight:bold; padding:14px; border-radius:16px; background:#eee; color:#666; margin-top:16px; line-height:1.5; }
+  .toggle-btn.on { background:#ffe08a; color:#7a5200; box-shadow:inset 0 0 0 3px #f0a500; }
+  .toggle-note { text-align:center; color:#999; font-size:14px; margin:6px 0 0; }
+  .badge { display:inline-block; background:#ff6b6b; color:white; font-size:15px; min-width:26px; padding:2px 7px; border-radius:99px; vertical-align:middle; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; font-size:18px; font-weight:bold; }
+  .stars { color:#f5a623; letter-spacing:2px; }
+  .progress { height:16px; background:#eee; border-radius:99px; overflow:hidden; margin:10px 0 4px; }
+  .progress>div { height:100%; width:0%; background:linear-gradient(90deg,#ffb84d,#ff6b6b); transition:width .3s; border-radius:99px; }
+  .qtype { display:inline-block; background:#ffe08a; color:#7a5200; font-weight:bold; padding:4px 12px; border-radius:99px; font-size:15px; margin-bottom:8px; }
+  .picture { font-size:38px; line-height:1.45; text-align:center; background:#fffaf0; border-radius:16px; padding:12px 8px; margin:10px 0; word-break:break-all; }
+  .story { font-size:24px; line-height:1.7; background:#f0f9ff; border-radius:16px; padding:16px; margin:10px 0; }
+  body.zh-on .story { line-height:2.15; }
+  .formula { font-size:40px; font-weight:bold; text-align:center; letter-spacing:3px; margin:8px 0 2px; }
+  .options { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+  .opt { font-size:34px; font-weight:bold; padding:18px 6px; border-radius:20px; background:#eef4ff; color:#33507a; border:4px solid #cfe2ff; min-height:82px; }
+  .opt.correct { background:#2ecc71; border-color:#1e9e57; color:white; }
+  .opt.wrong { background:#ff6b6b; border-color:#c94f4f; color:white; animation:shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .feedback { text-align:center; font-size:25px; font-weight:bold; min-height:42px; margin-top:14px; line-height:1.6; }
+  .feedback.good { color:#1e9e57; }
+  .feedback.bad { color:#e05252; }
+  .small-row { display:flex; gap:10px; margin-top:10px; }
+  .small-btn { flex:1; font-size:17px; font-weight:bold; padding:12px; border-radius:14px; background:#fff1c2; color:#7a5200; line-height:1.5; }
+  .small-btn.gray { background:#eee; color:#555; }
+  .small-btn.pink { background:#ffd9e8; color:#8a2a4d; }
+  .result-emoji { font-size:72px; text-align:center; }
+  .result-title { font-size:32px; font-weight:bold; text-align:center; margin:6px 0; line-height:1.5; }
+  .result-text { font-size:20px; text-align:center; line-height:1.8; color:#555; }
+  .hidden { display:none !important; }
+  footer { text-align:center; color:#999; font-size:13px; margin-top:16px; }
+  .zc { display:inline-block; position:relative; width:1em; margin-right:.68em; vertical-align:top; text-align:center; }
+  .zch { line-height:1.25; }
+  .zy { position:absolute; top:50%; transform:translateY(-50%); left:1.03em; display:flex; flex-direction:column; align-items:center; color:#d94f70; font-weight:700; z-index:2; font-family:"Microsoft JhengHei","PMingLiU","MingLiU","Noto Sans TC",sans-serif; }
+  .zunit { display:block; position:relative; font-size:.55em; line-height:1.16; text-align:center; }
+  .ztone { position:absolute; right:-.72em; bottom:-.18em; font-size:1.05em; line-height:1; }
+  body.zh-on h1, body.zh-on .sub, body.zh-on .feedback, body.zh-on .result-title, body.zh-on .view-title, body.zh-on .label, body.zh-on .result-text, body.zh-on .big-btn, body.zh-on .toggle-btn, body.zh-on footer { line-height:1.9; }
+  body.zh-on .qtype { line-height:2.4; }
+  body.zh-on .small-btn { line-height:2.0; }
+  .wrong-item { background:#fff7ec; border-left:6px solid #ff9f43; border-radius:14px; padding:14px 16px; margin-top:12px; }
+  .wrong-item .w-story { font-size:19px; line-height:1.9; margin:6px 0; }
+  body.zh-on .wrong-item .w-story { line-height:2.2; }
+  .wrong-item .w-meta { font-size:15px; color:#888; line-height:1.7; }
+  .del-btn { float:right; background:#ffe1e1; color:#c0392b; font-weight:bold; font-size:15px; padding:8px 12px; border-radius:10px; }
+  .empty-note { text-align:center; color:#999; font-size:18px; line-height:1.9; padding:18px 0; }
+  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; }
+  .stat { background:#f0f9ff; border-radius:16px; padding:14px; text-align:center; }
+  .stat .s-num { font-size:30px; font-weight:bold; color:#2b7cd3; }
+  .stat .s-lab { font-size:16px; color:#666; margin-top:2px; line-height:1.5; }
+  .hist-row { display:flex; justify-content:space-between; gap:8px; background:#fbfbfb; border:1px solid #eee; border-radius:12px; padding:10px 12px; margin-top:8px; font-size:15px; line-height:1.6; }
+  .hist-row .h-date { color:#999; font-size:13px; }
+  .hist-row .h-score { font-weight:bold; }
+  .view-title { font-size:26px; font-weight:bold; text-align:center; margin:2px 0 6px; line-height:1.5; }
+  .view-desc { text-align:center; color:#888; font-size:16px; line-height:1.7; margin:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="zh">一年級應用數學</h1>
+    <p class="sub zh">看圖算一算 · 讀題想一想 · 拿星星囉！</p>
+  </header>
+
+  <section id="setup" class="card">
+    <div class="label zh">1. 選題型</div>
+    <div class="row" id="typeRow">
+      <button class="choice narrow selected" data-type="mix"><span class="zh">🎲 混合練習</span></button>
+      <button class="choice narrow" data-type="add"><span class="zh">➕ 加法</span></button>
+      <button class="choice narrow" data-type="sub"><span class="zh">➖ 減法</span></button>
+      <button class="choice narrow" data-type="mul"><span class="zh">✖️ 乘法</span></button>
+      <button class="choice narrow" data-type="story"><span class="zh">📖 應用題</span></button>
+      <button class="choice narrow" data-type="compare"><span class="zh">⚖️ 比大小</span></button>
+    </div>
+
+    <div class="label zh">2. 選數字範圍</div>
+    <div class="row" id="rangeRow">
+      <button class="choice selected" data-max="10"><span class="zh">🔢 10 以內</span></button>
+      <button class="choice" data-max="20"><span class="zh">🚀 20 以內</span></button>
+      <button class="choice" data-max="100"><span class="zh">🏔️ 100 以內</span></button>
+    </div>
+
+    <div class="label zh">3. 題數</div>
+    <div class="row" id="countRow">
+      <button class="choice" data-count="5"><span class="zh">🌱 5 題（輕鬆）</span></button>
+      <button class="choice selected" data-count="10"><span class="zh">⭐ 10 題（剛剛好）</span></button>
+    </div>
+
+    <button class="toggle-btn" id="zhToggle1">注音模式：關</button>
+    <p class="toggle-note zh">打開後，國字右邊會直式標示注音</p>
+
+    <button class="big-btn" id="startBtn"><span class="zh">▶ 開始挑戰！</span></button>
+    <p style="text-align:center;color:#999;font-size:15px;margin:12px 0 0;" class="zh">答對越多，星星越多喔 ⭐</p>
+
+    <div class="half-row">
+      <button class="big-btn orange" id="wrongBtn"><span><span class="zh">📕 錯題本</span> <span class="badge" id="wrongBadge">0</span></span></button>
+      <button class="big-btn purple" id="parentBtn"><span class="zh">👨‍👩‍👧 家長記錄</span></button>
+    </div>
+  </section>
+
+  <section id="quiz" class="card hidden">
+    <div class="topbar"><span id="qCount">第 1 / 10 題</span><span class="stars" id="scoreStars">⭐ 0</span></div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div style="margin-top:14px;"><span class="qtype" id="qTypeLabel">加法</span></div>
+    <div id="pictureBox" class="picture hidden"></div>
+    <div id="storyBox" class="story hidden"></div>
+    <div id="formulaBox" class="formula"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="small-row">
+      <button class="small-btn" id="speakBtn"><span class="zh">🔊 朗讀題目</span></button>
+      <button class="small-btn pink" id="hintBtn"><span class="zh">💡 給我提示</span></button>
+      <button class="small-btn gray" id="zhToggle2">注音：關</button>
+    </div>
+    <button class="big-btn green hidden" id="nextBtn"><span class="zh">下一題 ➜</span></button>
+    <button class="big-btn blue hidden" id="finishBtn"><span class="zh">🎉 看成績</span></button>
+  </section>
+
+  <section id="result" class="card hidden">
+    <div class="result-emoji" id="resultEmoji">🏆</div>
+    <div class="result-title" id="resultTitle">太棒了！</div>
+    <p class="result-text" id="resultText"></p>
+    <button class="big-btn green" id="againBtn"><span class="zh">🔄 再玩一次</span></button>
+    <button class="big-btn blue" id="homeBtn"><span class="zh">🏠 回到選單</span></button>
+  </section>
+
+  <section id="wrongView" class="card hidden">
+    <div class="view-title zh">📕 錯題本</div>
+    <p class="view-desc zh">答錯的題會自動加進這裡，多練習幾次就記住囉！</p>
+    <div id="wrongList"></div>
+    <button class="big-btn green" id="wrongPracticeBtn"><span class="zh">✏️ 練習錯題本</span></button>
+    <button class="big-btn orange" id="wrongClearBtn"><span class="zh">🧹 清空錯題本</span></button>
+    <button class="big-btn blue" id="wrongBackBtn"><span class="zh">🏠 回到選單</span></button>
+  </section>
+
+  <section id="parentView" class="card hidden">
+    <div class="view-title zh">👨‍👩‍👧 家長記錄</div>
+    <p class="view-desc zh">最近練習記錄，給爸爸媽媽看</p>
+    <div class="stat-grid">
+      <div class="stat"><div class="s-num" id="statSessions">0</div><div class="s-lab zh">練習次數</div></div>
+      <div class="stat"><div class="s-num" id="statTotal">0</div><div class="s-lab zh">總題數</div></div>
+      <div class="stat"><div class="s-num" id="statCorrect">0</div><div class="s-lab zh">答對題數</div></div>
+      <div class="stat"><div class="s-num" id="statRate">—</div><div class="s-lab zh">正確率</div></div>
+    </div>
+    <div class="label zh">最近練習記錄</div>
+    <div id="histList"></div>
+    <button class="big-btn orange" id="histClearBtn"><span class="zh">🧹 清空所有記錄</span></button>
+    <button class="big-btn blue" id="parentBackBtn"><span class="zh">🏠 回到選單</span></button>
+  </section>
+
+  <footer class="zh">一年級數學練習 · 加法 / 減法 / 乘法 / 應用題 / 比大小</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const ZH = {
+'一':'ㄧ','年':'ㄋㄧㄢˊ','級':'ㄐㄧˊ','應':'ㄧㄥˋ','用':'ㄩㄥˋ','數':'ㄕㄨˋ','學':'ㄒㄩㄝˊ','小':'ㄒㄧㄠˇ','遊':'ㄧㄡˊ','戲':'ㄒㄧˋ','看':'ㄎㄢˋ','圖':'ㄊㄨˊ','算':'ㄙㄨㄢˋ','讀':'ㄉㄨˊ','題':'ㄊㄧˊ','想':'ㄒㄧㄤˇ','拿':'ㄋㄚˊ','星':'ㄒㄧㄥ','囉':'ㄌㄨㄛ˙','選':'ㄒㄩㄢˇ','型':'ㄒㄧㄥˊ','混':'ㄏㄨㄣˋ','合':'ㄏㄜˊ','練':'ㄌㄧㄢˋ','習':'ㄒㄧˊ','加':'ㄐㄧㄚ','法':'ㄈㄚˇ','減':'ㄐㄧㄢˇ','比':'ㄅㄧˇ','大':'ㄉㄚˋ','乘':'ㄔㄥˊ','注':'ㄓㄨˋ','音':'ㄧㄣ','版':'ㄅㄢˇ','開':'ㄎㄞ','關':'ㄍㄨㄢ','錯':'ㄘㄨㄛˋ','本':'ㄅㄣˇ','家':'ㄐㄧㄚ','長':'ㄓㄤˇ','記':'ㄐㄧˋ','錄':'ㄌㄨˊ','範':'ㄈㄢˋ','圍':'ㄨㄟˊ','以':'ㄧˇ','內':'ㄋㄟˋ','輕':'ㄑㄧㄥ','鬆':'ㄙㄨㄥ','剛':'ㄍㄤ','好':'ㄏㄠˇ','始':'ㄕˇ','挑':'ㄊㄧㄠˇ','戰':'ㄓㄢˋ','答':'ㄉㄚˊ','對':'ㄉㄨㄟˋ','越':'ㄩㄝˋ','多':'ㄉㄨㄛ','的':'ㄉㄜ˙','第':'ㄉㄧˋ','朗':'ㄌㄤˇ','給':'ㄍㄟˇ','我':'ㄨˇ','示':'ㄕˋ','下':'ㄒㄧㄚˋ','成':'ㄔㄥˊ','績':'ㄐㄧˋ','再':'ㄗㄞˋ','玩':'ㄨㄢˊ','回':'ㄏㄨㄟˊ','到':'ㄉㄠˋ','了':'ㄌㄜ˙','太':'ㄊㄞˋ','棒':'ㄅㄤˋ','厲':'ㄌㄧˋ','害':'ㄏㄞˋ','沒':'ㄇㄟˊ','你':'ㄋㄧˇ','是':'ㄕˋ','高':'ㄍㄠ','手':'ㄕㄡˇ','正':'ㄓㄥˋ','確':'ㄑㄩㄝˋ','案':'ㄢˋ','全':'ㄑㄩㄢˊ','天':'ㄊㄧㄢ','才':'ㄘㄞˊ','超':'ㄔㄠ','做':'ㄗㄨㄛˋ','得':'ㄉㄜˊ','繼':'ㄐㄧˋ','續':'ㄒㄩˋ','努':'ㄋㄨˇ','力':'ㄌㄧˋ','有':'ㄧㄡˇ','進':'ㄐㄧㄣˋ','步':'ㄅㄨˋ','喔':'ㄛ˙','每':'ㄇㄟˇ','點':'ㄉㄧㄢˇ','會':'ㄏㄨㄟˋ','來':'ㄌㄞˊ','恭':'ㄍㄨㄥ','喜':'ㄒㄧˇ','把':'ㄅㄚˇ','都':'ㄉㄡ','完':'ㄨㄢˊ','入':'ㄖㄨˋ','自':'ㄗˋ','動':'ㄉㄨㄥˋ','這':'ㄓㄜˋ','裡':'ㄌㄧˇ','幾':'ㄐㄧˇ','次':'ㄘˋ','就':'ㄐㄧㄡˋ','住':'ㄓㄨˋ','先':'ㄒㄧㄢ','吧':'ㄅㄚ˙','嗎':'ㄇㄚ˙','所':'ㄙㄨㄛˇ','刪':'ㄕㄢ','除':'ㄔㄨˊ','尚':'ㄕㄤˋ','無':'ㄨˊ','率':'ㄌㄩˋ','平':'ㄆㄧㄥˊ','均':'ㄐㄩㄣ','最':'ㄗㄨㄟˋ','近':'ㄐㄧㄣˋ','日':'ㄖˋ','期':'ㄑㄧˋ','時':'ㄕˊ','間':'ㄐㄧㄢ','主':'ㄓㄨˇ','單':'ㄉㄢ','清':'ㄑㄧㄥ','空':'ㄎㄨㄥˋ','認':'ㄖㄣˋ','定':'ㄉㄧㄥˋ','要':'ㄧㄠˋ','移':'ㄧˊ','從':'ㄘㄨㄥˊ','掉':'ㄉㄧㄠˋ','明':'ㄇㄧㄥˊ','華':'ㄏㄨㄚˊ','美':'ㄇㄟˇ','杰':'ㄐㄧㄝˊ','婷':'ㄊㄧㄥˊ','阿':'ㄚ','寶':'ㄅㄠˇ','安':'ㄢ','玉':'ㄩˋ','蘋':'ㄆㄧㄥˊ','果':'ㄍㄨㄛˇ','橘':'ㄐㄩˊ','子':'ㄗ˙','草':'ㄘㄠˇ','莓':'ㄇㄟˊ','香':'ㄒㄧㄤ','蕉':'ㄐㄧㄠ','葡':'ㄆㄨˊ','萄':'ㄊㄠˊ','桃':'ㄊㄠˊ','糖':'ㄊㄤˊ','鉛':'ㄑㄧㄢ','筆':'ㄅㄧˊ','氣':'ㄑㄧˋ','球':'ㄑㄧㄡˊ','故':'ㄍㄨˋ','事':'ㄕˋ','書':'ㄕㄨ','餅':'ㄅㄧㄥˇ','乾':'ㄍㄢ','花':'ㄏㄨㄚ','金':'ㄐㄧㄣ','魚':'ㄩˊ','個':'ㄍㄜˋ','媽':'ㄇㄚ','又':'ㄧㄡˋ','他':'ㄊㄚ','現':'ㄒㄧㄢˋ','在':'ㄗㄞˋ','少':'ㄕㄠˇ','送':'ㄙㄨㄥˋ','朋':'ㄆㄥˊ','友':'ㄧㄡˇ','還':'ㄏㄞˊ','剩':'ㄕㄥˋ','吃':'ㄔ','走':'ㄗㄡˇ','共':'ㄍㄨㄥˋ','哪':'ㄋㄚˇ','字':'ㄗˋ','較':'ㄐㄧㄠˋ','符':'ㄈㄨˊ','號':'ㄏㄠˋ','於':'ㄩˊ','往':'ㄨㄤˇ','後':'ㄏㄡˋ','倒':'ㄉㄠˋ','著':'ㄓㄜ˙','袋':'ㄉㄞˋ','盒':'ㄏㄜˊ','包':'ㄅㄠ','盤':'ㄆㄢˊ','排':'ㄆㄞˊ','行':'ㄏㄤˊ','位':'ㄨㄟˋ','色':'ㄙㄜˋ','格':'ㄍㄜˊ','藍':'ㄌㄢˊ','爸':'ㄅㄚˋ','們':'ㄇㄣ˙','那':'ㄋㄚˋ','什':'ㄕㄜˊ','麼':'ㄇㄜ˙','老':'ㄌㄠˇ','師':'ㄕˋ','右':'ㄧㄡˋ','邊':'ㄅㄧㄢ','直':'ㄓˊ','標':'ㄅㄧㄠ','示':'ㄕˋ','打':'ㄉㄚˇ','開':'ㄎㄞ','後':'ㄏㄡˋ','總':'ㄗㄨㄥˇ','給':'ㄍㄟˇ','爸':'ㄅㄚˋ','媽':'ㄇㄚ','看':'ㄎㄢˋ','模':'ㄇㄛˊ','式':'ㄕˋ','國':'ㄍㄨㄛˊ','目':'ㄇㄨˋ','提':'ㄊㄧˊ','等':'ㄉㄥˇ','十':'ㄕˊ','起':'ㄑㄧˇ','出':'ㄔㄨ','和':'ㄏㄜˊ','幫':'ㄅㄤ','助':'ㄓㄨˋ','已':'ㄧˇ','去':'ㄑㄩˋ','秒':'ㄇㄧㄠˇ','設':'ㄕㄜˋ','綁':'ㄅㄤˇ'
+};
+
+let settings = { type:'mix', max:10, count:10, zhuyin: localStorage.getItem('mathZhuyin')==='1' };
+let questions = [], idx = 0, score = 0, answered = false, current = null;
+let mode = 'normal'; // normal | wrong
+let sessionStart = 0, sessionSaved = false, sessionWrong = 0;
+
+function loadJSON(k, fb){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; }catch(e){ return fb; } }
+function saveJSON(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+let wrongBank = loadJSON('mathWrongV2', []);
+let history = loadJSON('mathHistoryV2', []);
+
+const rand = n => Math.floor(Math.random()*n);
+const between = (a,b) => a + rand(Math.max(1, b-a+1));
+const pick = arr => arr[rand(arr.length)];
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function zhuyinHTML(text){
+  const t = String(text);
+  if(!settings.zhuyin) return esc(t);
+  return [...t].map(ch => {
+    const zy = ZH[ch];
+    if(!zy) return esc(ch);
+    const toneM = /[ˊˇˋ˙]$/.test(zy) ? zy.slice(-1) : '';
+    const letters = [...(toneM ? zy.slice(0,-1) : zy)];
+    const units = letters.map((u,i) =>
+      '<span class="zunit">'+esc(u)+(i===letters.length-1 && toneM ? '<span class="ztone">'+esc(toneM)+'</span>' : '')+'</span>'
+    ).join('');
+    return '<span class="zc"><span class="zch">'+esc(ch)+'</span><span class="zy">'+units+'</span></span>';
+  }).join('');
+}
+function applyStaticZhuyin(){
+  document.querySelectorAll('.zh').forEach(el => {
+    if(el.dataset.orig === undefined) el.dataset.orig = el.textContent.trim();
+    el.innerHTML = zhuyinHTML(el.dataset.orig);
+  });
+}
+function applyZhuyinSetting(){
+  document.body.classList.toggle('zh-on', settings.zhuyin);
+  localStorage.setItem('mathZhuyin', settings.zhuyin ? '1' : '0');
+  $('zhToggle1').textContent = settings.zhuyin ? '注音模式：開 🔊' : '注音模式：關';
+  $('zhToggle1').classList.toggle('on', settings.zhuyin);
+  $('zhToggle2').textContent = settings.zhuyin ? '注音：開' : '注音：關';
+  $('zhToggle2').classList.toggle('on', settings.zhuyin);
+  document.querySelectorAll('#zhToggle2').forEach(b=>b.classList.toggle('pink', !settings.zhuyin));
+  applyStaticZhuyin();
+  if(current && !$('quiz').classList.contains('hidden')) renderCurrentStatic();
+  if(!$('wrongView').classList.contains('hidden')) renderWrong();
+  if(!$('parentView').classList.contains('hidden')) renderParent();
+  if(!$('result').classList.contains('hidden') && questions.length) { /* keep result text as is */ }
+}
+
+const FRUITS = [
+  {e:'🍎',name:'蘋果'},{e:'🍊',name:'橘子'},{e:'🍓',name:'草莓'},
+  {e:'🍌',name:'香蕉'},{e:'🍇',name:'葡萄'},{e:'🍑',name:'桃子'}
+];
+const KIDS = ['小明','小華','小美','小杰','小婷','阿寶','小安','小玉'];
+const THINGS = [
+  {e:'🍬',name:'糖果'},{e:'✏️',name:'鉛筆'},{e:'🎈',name:'氣球'},
+  {e:'📚',name:'故事書'},{e:'🍪',name:'餅乾'},{e:'⚽',name:'球'},
+  {e:'🌸',name:'花'},{e:'🐠',name:'小金魚'}
+];
+const CONTAINERS = ['袋','盒','包','盤'];
+
+function makeOptions(ans, max){
+  const spread = max >= 100 ? 12 : 3;
+  const cap = Math.max(max, ans + spread);
+  const s = new Set([ans]); let guard = 0;
+  while(s.size < 4 && guard++ < 200){
+    const v = ans + between(-spread, spread);
+    if(v >= 0 && v <= cap) s.add(v);
+  }
+  while(s.size < 4) s.add(between(0, cap));
+  return [...s].sort(()=>Math.random()-.5);
+}
+function blockStr(n){
+  const tens = Math.floor(n/10), ones = n % 10;
+  return '🟧'.repeat(tens) + '🔵'.repeat(ones) + ' <span style="font-size:22px">（'+n+'）</span>';
+}
+function picFor(kind, f, a, b){
+  if(settings.max >= 100){
+    if(kind === 'add') return blockStr(a) + ' <span style="color:#999">＋</span> ' + blockStr(b);
+    if(kind === 'sub') return blockStr(a) + ' <span style="color:#999">−</span> <span style="opacity:.4;text-decoration:line-through">'+blockStr(b)+'</span>';
+    return '';
+  }
+  if(kind === 'add') return f.e.repeat(a) + ' <span style="color:#999">＋</span> ' + f.e.repeat(b);
+  if(kind === 'sub') return f.e.repeat(a-b) + '<span style="opacity:.35;text-decoration:line-through">'+f.e.repeat(b)+'</span>';
+  return '';
+}
+
+function genAdd(){
+  const max = settings.max; let a, b;
+  if(max >= 100){ a = between(11,85); b = between(2, Math.min(100-a,25)); }
+  else { a = between(1, Math.max(2,max-2)); b = between(1, max-a+1); }
+  const f = pick(FRUITS), ans = a+b;
+  return { kind:'add', label:'➕ 加法看圖',
+    picture: picFor('add', f, a, b),
+    story:`數一數：${a} 個${f.name} + ${b} 個${f.name}，一共有多少個？`,
+    formula:`${a} + ${b} = ?`,
+    speak:`數一數，${a} 加 ${b} 等於多少？`,
+    hint: max>=100 ? `橘色🟧一格是10，藍色🔵一格是1。先算十位，再算個位！${a} + ${b}` : `從 ${a} 開始，往後數 ${b} 下：${a}…`,
+    answer:ans, options:makeOptions(ans,max) };
+}
+function genSub(){
+  const max = settings.max; let a, b;
+  if(max >= 100){ a = between(15,100); b = between(2, Math.min(a-2,40)); }
+  else { a = between(2,max); b = between(1,a-1); }
+  const f = pick(FRUITS), ans = a-b;
+  return { kind:'sub', label:'➖ 減法看圖',
+    picture: picFor('sub', f, a, b),
+    story:`有 ${a} 個${f.name}，吃掉 ${b} 個，還剩多少個？`,
+    formula:`${a} − ${b} = ?`,
+    speak:`${a} 減 ${b} 等於多少？`,
+    hint: max>=100 ? `橘色🟧一格是10，藍色🔵一格是1。先減十位，再減個位！${a} − ${b}` : `從 ${a} 倒著數 ${b} 下就到了！`,
+    answer:ans, options:makeOptions(ans,max) };
+}
+function genStory(){
+  const max = settings.max, kid = pick(KIDS), t = pick(THINGS), isAdd = Math.random()<.5;
+  let a, b;
+  if(isAdd){
+    if(max>=100){ a = between(15,70); b = between(3,100-a); }
+    else { a = between(2,Math.max(3,max-3)); b = between(1,Math.min(max-a,9)||1); }
+    const ans = a+b;
+    return { kind:'story', label:'📖 應用題',
+      picture:`${t.e} × ${a} 個`,
+      story:`${kid} 有 ${a} 個${t.name}，媽媽又給他 ${b} 個${t.name}。${kid} 現在有多少個${t.name}？`,
+      formula:`${a} + ${b} = ?`,
+      speak:`${kid}有${a}個${t.name}，媽媽又給他${b}個，現在有多少個？`,
+      hint:`「又給」就是加法喔！${a} + ${b}`,
+      answer:ans, options:makeOptions(ans,max) };
+  } else {
+    if(max>=100){ a = between(20,95); b = between(3,a-3); }
+    else { a = between(4,max); b = between(1,a-2); }
+    const ans = a-b;
+    return { kind:'story', label:'📖 應用題',
+      picture:`${t.e} × ${a} 個`,
+      story:`${kid} 有 ${a} 個${t.name}，送給朋友 ${b} 個${t.name}，還剩多少個${t.name}？`,
+      formula:`${a} − ${b} = ?`,
+      speak:`${kid}有${a}個${t.name}，送給朋友${b}個，還剩多少個？`,
+      hint:`「送走、還剩」就是減法喔！${a} − ${b}`,
+      answer:ans, options:makeOptions(ans,max) };
+  }
+}
+function genMul(){
+  const max = settings.max, kid = pick(KIDS), t = pick(THINGS), box = pick(CONTAINERS);
+  let a, b;
+  if(max <= 10){ const pairs=[[2,2],[2,3],[2,4],[2,5],[3,2],[3,3],[5,2]]; [a,b]=pick(pairs); }
+  else if(max <= 20){ a = between(2,5); b = between(2,5); if(a*b>20){ a=2; b=between(2,5);} }
+  else { a = between(2,9); b = between(2,9); if(Math.random()<.5) b = between(2,5); }
+  const ans = a*b;
+  const rows = Array.from({length:a}, ()=> t.e.repeat(b)).join('<br>');
+  return { kind:'mul', label:'✖️ 乘法',
+    picture: rows,
+    story:`${kid} 有 ${a} ${box}${t.name}，每${box}有 ${b} 個，一共有多少個${t.name}？`,
+    formula:`${a} × ${b} = ?`,
+    speak:`${kid}有${a}${box}${t.name}，每${box}有${b}個，一共有多少個？`,
+    hint:`乘法就是加法算幾次喔：${a} 個 ${b} 加在一起，${b}＋${b}＋…（${a}次）`,
+    answer:ans, options:makeOptions(ans, Math.max(max,ans)) };
+}
+function genCompare(){
+  const max = settings.max;
+  let a, b;
+  if(max>=100){ a = between(11,100); b = between(11,100); }
+  else { a = between(1,max); b = between(1,max); }
+  if(a===b) b = b < max ? b+1 : b-1;
+  const ans = a>b ? '>' : '<';
+  const pic = max>=100 ? blockStr(a)+' <span style="color:#999">比</span> '+blockStr(b)
+    : '●'.repeat(Math.min(a,10))+' <span style="color:#999">比</span> '+'●'.repeat(Math.min(b,10));
+  return { kind:'compare', label:'⚖️ 比大小',
+    picture: pic,
+    story:`哪個數字比較大？選出正確的符號：> 是「大於」，< 是「小於」。`,
+    formula:`${a} ? ${b}`,
+    speak:`${a} 和 ${b}，哪個比較大？`,
+    hint: a>b ? `${a} 比 ${b} 大，所以選「大於」的符號喔！` : `${b} 比 ${a} 大，所以選「小於」的符號喔！`,
+    answer:ans, options:compareOptions(ans) };
+}
+function compareOptions(ans){
+  const other = ans==='>' ? '<' : '>';
+  return [ans, other, '='].sort(()=>Math.random()-.5);
+}
+
+function buildQuestions(){
+  const gens = {add:genAdd, sub:genSub, mul:genMul, story:genStory, compare:genCompare};
+  const pool = settings.type==='mix' ? [genAdd,genSub,genStory,genCompare,genMul] : [gens[settings.type]];
+  questions = [];
+  for(let i=0;i<settings.count;i++) questions.push(pick(pool)());
+  idx = 0; score = 0; sessionWrong = 0;
+}
+function buildWrongQuestions(){
+  questions = [...wrongBank].sort(()=>Math.random()-.5).map(w=>({...w}));
+  idx = 0; score = 0; sessionWrong = 0;
+}
+
+function widOf(q){ return q.kind+'|'+q.formula+'|'+q.answer+'|'+(q.story||''); }
+function addWrong(q, userAns){
+  const id = q._wid || widOf(q);
+  const entry = {...q, _wid:id, id:id, userAnswer:String(userAns), time:new Date().toISOString()};
+  delete entry.options; // will regenerate below keep original options for practice
+  entry.options = q.options;
+  const i = wrongBank.findIndex(w => (w._wid||w.id)===id);
+  if(i>=0) wrongBank[i] = entry; else wrongBank.unshift(entry);
+  wrongBank = wrongBank.slice(0,200);
+  saveJSON('mathWrongV2', wrongBank);
+  updateWrongBadge();
+}
+function removeWrong(q){
+  const id = q._wid || widOf(q);
+  const before = wrongBank.length;
+  wrongBank = wrongBank.filter(w => (w._wid||w.id)!==id);
+  if(wrongBank.length!==before){ saveJSON('mathWrongV2', wrongBank); updateWrongBadge(); }
+}
+function updateWrongBadge(){ $('wrongBadge').textContent = wrongBank.length; }
+
+function typeLabelForHistory(){
+  if(mode==='wrong') return '錯題練習';
+  const map = {mix:'混合練習', add:'加法', sub:'減法', mul:'乘法', story:'應用題', compare:'比大小'};
+  return map[settings.type] || settings.type;
+}
+function saveHistory(){
+  if(sessionSaved) return; sessionSaved = true;
+  const total = questions.length;
+  const rec = { time:new Date().toISOString(), label:typeLabelForHistory(), range:settings.max, correct:score, total:total, seconds: sessionStart ? Math.round((Date.now()-sessionStart)/1000) : 0 };
+  history.unshift(rec); history = history.slice(0,100);
+  saveJSON('mathHistoryV2', history);
+}
+
+function showView(name){
+  ['setup','quiz','result','wrongView','parentView'].forEach(v => $(v).classList.toggle('hidden', v!==name));
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function startSession(qsMode){
+  mode = qsMode;
+  sessionStart = Date.now(); sessionSaved = false;
+  if(mode==='wrong') buildWrongQuestions(); else buildQuestions();
+  showView('quiz');
+  showQuestion();
+}
+function renderCurrentStatic(){
+  if(!current) return;
+  $('qTypeLabel').innerHTML = zhuyinHTML(current.label);
+  $('storyBox').innerHTML = zhuyinHTML(current.story||'');
+  if(!answered){
+    $('feedback').textContent = '';
+    $('feedback').className = 'feedback';
+  }
+}
+function showQuestion(){
+  answered = false;
+  current = questions[idx];
+  $('qCount').textContent = '第 '+(idx+1)+' / '+questions.length+' 題';
+  $('scoreStars').textContent = '⭐ '+score;
+  $('progressBar').style.width = (idx/questions.length*100)+'%';
+  $('qTypeLabel').innerHTML = zhuyinHTML(current.label);
+  $('feedback').textContent = '';
+  $('feedback').className = 'feedback';
+  $('nextBtn').classList.add('hidden');
+  $('finishBtn').classList.add('hidden');
+  $('pictureBox').classList.toggle('hidden', !current.picture);
+  $('pictureBox').innerHTML = current.picture || '';
+  $('storyBox').classList.toggle('hidden', !current.story);
+  $('storyBox').innerHTML = zhuyinHTML(current.story||'');
+  $('formulaBox').textContent = current.formula;
+  const box = $('options'); box.innerHTML = '';
+  current.options.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = 'opt'; b.textContent = opt;
+    b.onclick = () => answer(b, opt);
+    box.appendChild(b);
+  });
+}
+function setFeedback(text, cls){
+  $('feedback').innerHTML = zhuyinHTML(text);
+  $('feedback').className = 'feedback '+(cls||'');
+}
+function answer(btn, opt){
+  if(answered) return;
+  answered = true;
+  const fbTextGood = pick(['🎉 答對了！太棒了！','🌟 好厲害！答對囉！','👍 沒錯沒錯！','🏅 你是數學小高手！']);
+  const btns = [...$('options').children];
+  btns.forEach(b=>{ b.disabled = true; if(b.textContent == current.answer) b.classList.add('correct'); });
+  if(String(opt) === String(current.answer)){
+    score++;
+    $('scoreStars').textContent = '⭐ '+score;
+    removeWrong(current);
+    setFeedback(fbTextGood + (mode==='wrong' ? ' 這題從錯題本移除了！' : ''), 'good');
+    speak(fbTextGood);
+  } else {
+    btn.classList.add('wrong');
+    sessionWrong++;
+    addWrong(current, opt);
+    setFeedback('再想想看～正確答案是 '+current.answer+'，這題加入錯題本了 💪', 'bad');
+  }
+  $('progressBar').style.width = ((idx+1)/questions.length*100)+'%';
+  if(idx < questions.length-1) $('nextBtn').classList.remove('hidden');
+  else $('finishBtn').classList.remove('hidden');
+}
+function speak(text){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const clean = String(text).replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'');
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'zh-TW'; u.rate = .9;
+  speechSynthesis.speak(u);
+}
+function showResult(){
+  saveHistory();
+  showView('result');
+  const total = questions.length, ratio = total ? score/total : 0;
+  let emoji, title;
+  if(mode==='wrong' && score===total){ emoji='🏆'; title='恭喜！錯題都練習完成了！'; }
+  else if(ratio===1){ emoji='🏆'; title='全對！數學小天才！'; }
+  else if(ratio>=.8){ emoji='🌟'; title='超棒的！'; }
+  else if(ratio>=.6){ emoji='👍'; title='做得好！繼續努力！'; }
+  else if(ratio>=.4){ emoji='💪'; title='有進步喔！'; }
+  else { emoji='🌱'; title='練習會有幫助的！'; }
+  $('resultEmoji').textContent = emoji;
+  $('resultTitle').innerHTML = zhuyinHTML(title);
+  const stars = '⭐'.repeat(score);
+  const note = sessionWrong>0 ? '<br><span style="font-size:16px;color:#e08a00;">'+zhuyinHTML('答錯的題已加入錯題本囉！')+'</span>' : '';
+  $('resultText').innerHTML = zhuyinHTML('答對')+' <b style="color:#e05252;font-size:26px;">'+score+'</b> / '+total+' '+zhuyinHTML('題')+'<br>'+stars+'<br><span style="font-size:16px;color:#999;">'+zhuyinHTML('每天練一點點，數學會越來越厲害！')+'</span>'+note;
+  speak(title+'，答對'+score+'題');
+  updateWrongBadge();
+}
+
+function renderWrong(){
+  const list = $('wrongList'); list.innerHTML = '';
+  $('wrongPracticeBtn').disabled = wrongBank.length===0;
+  if(wrongBank.length===0){
+    list.innerHTML = '<div class="empty-note">'+zhuyinHTML('尚無錯題，太厲害了！去做幾題吧！')+'</div>';
+    return;
+  }
+  wrongBank.forEach(w => {
+    const div = document.createElement('div');
+    div.className = 'wrong-item';
+    const when = w.time ? new Date(w.time).toLocaleString('zh-TW') : '';
+    div.innerHTML =
+      '<button class="del-btn" data-id="'+esc(w._wid||w.id||'')+'">'+zhuyinHTML('刪除')+'</button>' +
+      '<span class="qtype">'+esc(w.label||'')+'</span>' +
+      '<div class="w-story">'+zhuyinHTML(w.story||w.formula||'')+'</div>' +
+      '<div class="w-meta">'+esc(w.formula||'')+' ＝ '+zhuyinHTML('正確答案')+' '+esc(w.answer)+' · '+zhuyinHTML('你的答案')+' '+esc(w.userAnswer||'')+(when ? '<br>'+esc(when) : '')+'</div>';
+    list.appendChild(div);
+  });
+}
+function renderParent(){
+  const totalQ = history.reduce((s,r)=>s+(r.total||0),0);
+  const totalC = history.reduce((s,r)=>s+(r.correct||0),0);
+  $('statSessions').textContent = history.length;
+  $('statTotal').textContent = totalQ;
+  $('statCorrect').textContent = totalC;
+  $('statRate').textContent = totalQ ? Math.round(totalC/totalQ*100)+'%' : '—';
+  const list = $('histList'); list.innerHTML = '';
+  if(history.length===0){
+    list.innerHTML = '<div class="empty-note">'+zhuyinHTML('尚無記錄，先做一次練習吧！')+'</div>';
+    return;
+  }
+  history.slice(0,20).forEach(r => {
+    const d = new Date(r.time);
+    const when = isNaN(d) ? '' : d.toLocaleString('zh-TW');
+    const rate = r.total ? Math.round(r.correct/r.total*100) : 0;
+    const div = document.createElement('div');
+    div.className = 'hist-row';
+    div.innerHTML = '<div><div>'+zhuyinHTML(r.label||'')+' · '+esc(r.range||'')+' '+zhuyinHTML('以內')+'</div><div class="h-date">'+esc(when)+(r.seconds ? ' · '+r.seconds+zhuyinHTML('秒') : '')+'</div></div>' +
+      '<div class="h-score">'+zhuyinHTML('答對')+' '+r.correct+'/'+r.total+' ('+rate+'%)</div>';
+    list.appendChild(div);
+  });
+}
+
+/* 設定綁定 */
+function bindRow(rowId, key, parse){
+  $(rowId).addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    [...$(rowId).children].forEach(x=>x.classList.remove('selected'));
+    b.classList.add('selected');
+    settings[key] = parse(b.dataset);
+  });
+}
+bindRow('typeRow','type',d=>d.type);
+bindRow('rangeRow','max',d=>+d.max);
+bindRow('countRow','count',d=>+d.count);
+
+function toggleZhuyin(){
+  settings.zhuyin = !settings.zhuyin;
+  applyZhuyinSetting();
+}
+$('zhToggle1').onclick = toggleZhuyin;
+$('zhToggle2').onclick = toggleZhuyin;
+
+$('startBtn').onclick = ()=> startSession('normal');
+$('nextBtn').onclick = ()=>{ idx++; showQuestion(); };
+$('finishBtn').onclick = showResult;
+$('againBtn').onclick = ()=>{
+  if(mode==='wrong' && wrongBank.length===0){ showView('setup'); applyZhuyinSetting(); return; }
+  startSession(mode);
+};
+$('homeBtn').onclick = ()=>{ showView('setup'); updateWrongBadge(); };
+$('speakBtn').onclick = ()=> current && speak(current.speak || current.story);
+$('hintBtn').onclick = ()=> current && setFeedback('💡 '+current.hint, '');
+
+$('wrongBtn').onclick = ()=>{ renderWrong(); showView('wrongView'); };
+$('parentBtn').onclick = ()=>{ renderParent(); showView('parentView'); };
+$('wrongBackBtn').onclick = ()=> showView('setup');
+$('parentBackBtn').onclick = ()=> showView('setup');
+$('wrongPracticeBtn').onclick = ()=>{ if(wrongBank.length) startSession('wrong'); };
+$('wrongClearBtn').onclick = ()=>{
+  if(!wrongBank.length) return;
+  if(confirm('確定要清空所有錯題嗎？')){ wrongBank=[]; saveJSON('mathWrongV2',wrongBank); updateWrongBadge(); renderWrong(); }
+};
+$('histClearBtn').onclick = ()=>{
+  if(!history.length) return;
+  if(confirm('確定要清空所有家長記錄嗎？這會刪除所有練習記錄喔！')){ history=[]; saveJSON('mathHistoryV2',history); renderParent(); }
+};
+$('wrongList').addEventListener('click', e => {
+  const b = e.target.closest('.del-btn'); if(!b) return;
+  const id = b.dataset.id;
+  wrongBank = wrongBank.filter(w => (w._wid||w.id)!==id);
+  saveJSON('mathWrongV2', wrongBank); updateWrongBadge(); renderWrong();
+});
+
+updateWrongBadge();
+applyZhuyinSetting();
+</script>
+</body>
+</html>
