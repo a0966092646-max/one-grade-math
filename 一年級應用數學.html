@@ -1,61 +1,869 @@
-/* 一年級應用數學：形體分類、日期月曆、分數圖示（需放在主程式 </script> 之後） */
-(function () {
-  const box = (inner, label) => `<div style="text-align:center;padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px;background:#fff">${inner}<div style="font-size:12px;color:#374151;font-weight:600">${label}</div></div>`;
-  const P = (pts, fill) => `<polygon points="${pts}" fill="${fill}" stroke="#334155" stroke-width="2"/>`;
-  const SHAPES = {
-    cube: P("24,26 64,26 78,14 38,14", "#bfdbfe") + P("64,26 78,14 78,56 64,68", "#93c5fd") + P("24,26 64,26 64,68 24,68", "#dbeafe"),
-    cylinder: '<path d="M26 22V66A24 8 0 0 0 74 66V22" fill="#bbf7d0" stroke="#334155" stroke-width="2"/><ellipse cx="50" cy="22" rx="24" ry="8" fill="#dcfce7" stroke="#334155" stroke-width="2"/>',
-    sphere: '<circle cx="50" cy="42" r="28" fill="#fbbf24" stroke="#334155" stroke-width="2"/><ellipse cx="40" cy="31" rx="9" ry="6" fill="#fef3c7"/>',
-    triangle: P("50,14 18,68 82,68", "#fde68a"),
-    square: P("24,16 76,16 76,68 24,68", "#e9d5ff"),
-    rectangle: P("14,24 86,24 86,62 14,62", "#c7d2fe"),
-    pentagon: P("50,12 80,34 68,70 32,70 20,34", "#fbcfe8")
-  };
-  const NAMES = { cube: "方盒", cylinder: "圓罐", sphere: "球", triangle: "三角形", square: "正方形", rectangle: "長方形", pentagon: "五邊形" };
-  const shape = k => box(`<svg width="96" height="82" viewBox="0 0 100 84" role="img" aria-label="${NAMES[k]}">${SHAPES[k]}</svg>`, NAMES[k]);
-
-  function calendar(c) {
-    let cells = "日一二三四五六".split("").map((w, i) => `<text x="${18 + i * 36}" y="34" text-anchor="middle" font-size="11" font-weight="700">${w}</text>`).join("");
-    for (let d = 1; d <= c.days; d++) {
-      const i = c.start + d - 1, x = (i % 7) * 36, y = 42 + Math.floor(i / 7) * 26;
-      const fill = d === c.today ? "#bfdbfe" : d === c.mark ? "#bbf7d0" : "#fff";
-      cells += `<rect x="${x + 2}" y="${y}" width="32" height="22" rx="4" fill="${fill}" stroke="#cbd5e1"/><text x="${x + 18}" y="${y + 15}" text-anchor="middle" font-size="12">${d}</text>`;
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一年級應用數學</title>
+  <style>
+    body {
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+      line-height: 1.7;
+      color: #1f2937;
+      background: #ffffff;
     }
-    const h = 46 + Math.ceil((c.start + c.days) / 7) * 26;
-    return `<svg width="100%" style="max-width:252px" viewBox="0 0 252 ${h}" role="img" aria-label="${c.title}"><text x="126" y="16" text-anchor="middle" font-size="13" font-weight="700">${c.title}</text>${cells}</svg>`;
-  }
-
-  function pie(num, den) {
-    let s = "";
-    for (let i = 0; i < den; i++) {
-      const pt = k => { const a = (k / den) * 2 * Math.PI - Math.PI / 2; return `${(50 + 36 * Math.cos(a)).toFixed(1)} ${(50 + 36 * Math.sin(a)).toFixed(1)}`; };
-      s += `<path d="M50 50L${pt(i)}A36 36 0 0 1 ${pt(i + 1)}Z" fill="${i < num ? "#60a5fa" : "#f1f5f9"}" stroke="#334155" stroke-width="1.5"/>`;
+    h1 { margin-bottom: 8px; }
+    h2 { margin-top: 28px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+    .unit-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #f1f5f9;
     }
-    return `<svg width="100" height="100" viewBox="0 0 100 100" role="img" aria-label="${den} 等份中塗色 ${num} 份">${s}</svg>`;
-  }
+    .btn {
+      padding: 5px 12px;
+      border: 1px solid #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .btn.primary { background: #2563eb; color: #fff; }
+    .btn.warn { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
+    #practice-panel, #wrong-panel {
+      margin-top: 24px;
+      padding: 20px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat-term { font-size: 13px; font-weight: 700; color: #2563eb; }
+    .stat-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .stat-sub { font-size: 12px; color: #6b7280; }
+    .q-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .opt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .opt-btn {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+    }
+    .opt-btn.ok { background: #dcfce7; border-color: #16a34a; font-weight: 700; }
+    .opt-btn.bad { background: #fee2e2; border-color: #dc2626; }
+    .visual-box {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 10px 0;
+      padding: 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .scope-box {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 12px 0;
+    }
+    .scope-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 640px) { .scope-cols { grid-template-columns: 1fr; } }
+    .scope-group {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .scope-group label { display: block; font-size: 14px; cursor: pointer; margin: 2px 0; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .wrong-item {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .wrong-meta { font-size: 12px; color: #6b7280; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Bpmf+Huninn&display=swap" rel="stylesheet" />
+  <style>
+    body.zhuyin { font-family: "Bpmf Huninn", "Noto Sans TC", sans-serif; line-height: 2; }
+    button, select { font-family: inherit; }
+    svg text { font-family: system-ui, sans-serif; }
+  </style>
+  <style>
+    html { scroll-behavior: smooth; }
+    #term-1a { scroll-margin-top: 140px; }
+    body { background: #f3f7fc; color: #172554; font-size: 17px; }
+    h1 { font-size: 2rem; margin: 12px 0; }
+    h2 { border-bottom: 4px solid #facc15; scroll-margin-top: 80px; }
+    nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; background: #f3f7fc; }
+    nav a { flex: 1; text-align: center; padding: 6px 10px; border-radius: 10px; background: #1d4ed8; color: #fff; text-decoration: none; }
+    #term-1a, #term-1b, #term-2a, #term-2b { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .unit-row { flex-direction: column; align-items: stretch; background: #fff; border: 2px solid #dbeafe; border-radius: 14px; padding: 14px; }
+    .btn { min-height: 44px; padding: 6px 16px; border-radius: 10px; font-size: 16px; }
+    .unit-row .btn { background: #1d4ed8; color: #fff; }
+    select { min-height: 44px; font-size: 16px; border-radius: 10px; }
+    #practice-panel, #wrong-panel, .scope-box { background: #fff; border: 2px solid #dbeafe; border-radius: 16px; }
+    #practice-panel, #wrong-panel { scroll-margin-top: 80px; }
+    .scope-group label { padding: 6px 0; }
+    .scope-group input { width: 20px; height: 20px; vertical-align: middle; }
+    .q-card { border: 2px solid #dbeafe; border-radius: 14px; padding: 18px; font-size: 19px; }
+    .opt-btn { min-height: 56px; border-width: 2px; border-radius: 12px; font-size: 19px; color: #172554; text-align: center; }
+    .opt-btn:hover:enabled { border-color: #1d4ed8; background: #eff6ff; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    #practice-title { font-weight: 700; scroll-margin-top: 80px; }
+    #practice-score { font-size: 20px; }
+    @media (max-width: 480px) { .opt-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="zhuyin">
+  <button class="btn" type="button" onclick="this.textContent = document.body.classList.toggle('zhuyin') ? '注音：開' : '注音：關'">注音：開</button>
+  <h1>一年級應用數學</h1>
+  <nav aria-label="快速選單"><a href="#term-1a">選單元</a><a href="#mix">混合練習</a><a href="#practice-panel">作答區</a><a href="#wrong-panel">錯題本</a></nav>
 
-  const add = (unit, index, data) => { const q = UNIT_BANK[unit] && UNIT_BANK[unit][index]; if (q) Object.assign(q, data); };
+  <h2>一年級上學期（一上）</h2>
+  <div id="term-1a"></div>
 
-  // 形體與圖形分類（題號從 0 起算）
-  [["1a-5", 0, ["cube", "cylinder", "sphere"]], ["1a-5", 1, ["cube", "triangle"]], ["1a-5", 2, ["sphere", "cube"]], ["1a-5", 3, ["cylinder"]], ["1a-5", 4, ["cube", "cube", "cube", "cube"]],
-   ["1b-3", 0, ["sphere", "triangle", "square"]], ["1b-3", 1, ["rectangle", "pentagon"]], ["1b-3", 2, ["square"]], ["1b-3", 4, ["triangle"]], ["2b-2", 3, ["cube"]]
-  ].forEach(([u, i, shapes]) => add(u, i, { shapes }));
+  <h2>一年級下學期（一下）</h2>
+  <div id="term-1b"></div>
 
-  // 日期月曆：start 是 1 日的星期（0 = 星期日）
-  add("1b-9", 0, { cal: { title: "5 月", start: 5, days: 21, today: 12, mark: 19 } });
-  add("1b-9", 2, { cal: { title: "3 月", start: 1, days: 14, today: 10, mark: 11 } });
-  add("2b-3", 3, { cal: { title: "4 月", start: 3, days: 30, today: 28 } });
+  <p>
+    想看影音複習可以逛逛 <a href="https://digitalmaster.knsh.com.tw/all/video/e/math.html" target="_blank" rel="noopener">康軒國小影音高手｜數學</a>；
+    若不確定學校實際採用的版本，也能用 <a href="https://www.knsh.com.tw/service/version" target="_blank" rel="noopener">康軒各校版本查詢</a> 對照。
+  </p>
 
-  // 分數入門
-  add("2b-4", 2, { pies: [[1, 2], [1, 4]] });
-  add("2b-4", 4, { pies: [[1, 4]] });
+  <h2>二年級應用數學</h2>
+  <p>康軒版國小二年級數學主要圍繞數與量、加減與乘法運算、時間與長度、圖形與初步分數展開，上下學期各自有明確的進度重點（實際依當年度課綱與學校排課微調）。</p>
 
-  const oldVisual = renderVisual;
-  renderVisual = function (item) {
-    let html = "";
-    if (item.shapes) html = item.shapes.map(shape).join("");
-    else if (item.cal) html = calendar(item.cal);
-    else if (item.pies) html = item.pies.map(([n, d]) => box(pie(n, d), `${d} 份中的 ${n} 份`)).join("");
-    return html ? `<div class="visual-box">${html}</div>` : oldVisual(item);
-  };
-})();
+  <h3>二上重點單元</h3>
+  <div id="term-2a"></div>
+
+  <h3>二下重點單元</h3>
+  <div id="term-2b"></div>
+  <p>
+    如果你想對照自家學校實際採用哪一版，可到 <a href="https://www.knsh.com.tw/service/version" target="_blank" rel="noopener">康軒各校版本查詢</a> 確認；
+    想看章節結構或線上練習，也能參考 <a href="https://www.learnmode.net/course/592070/content" target="_blank" rel="noopener">LearnMode 康軒版國小數學【二上】</a> 與
+    <a href="https://www.junyiacademy.org/topics/k-m2a" target="_blank" rel="noopener">均一教育平台類康軒版</a>。
+  </p>
+
+  <h2 id="mix">混合練習題（依年級分冊選單自選範圍）</h2>
+  <div class="scope-box">
+    <div class="toolbar">
+      <strong>快選分冊：</strong>
+      <button class="btn" type="button" onclick="selectByTerm('1a')">一上</button>
+      <button class="btn" type="button" onclick="selectByTerm('1b')">一下</button>
+      <button class="btn" type="button" onclick="selectByTerm('2a')">二上</button>
+      <button class="btn" type="button" onclick="selectByTerm('2b')">二下</button>
+      <button class="btn" type="button" onclick="setAllUnits(true)">全選</button>
+      <button class="btn" type="button" onclick="setAllUnits(false)">全取消</button>
+    </div>
+
+    <div class="scope-cols" id="scope-units"></div>
+
+    <div class="toolbar" style="margin-top:12px;">
+      <label for="mix-count">題數：</label>
+      <select id="mix-count">
+        <option value="5">5 題</option>
+        <option value="8" selected>8 題</option>
+        <option value="10">10 題</option>
+        <option value="15">15 題</option>
+      </select>
+      <button class="btn primary" type="button" onclick="startMixedPractice()">開始混合練習</button>
+    </div>
+  </div>
+
+  <div id="practice-panel">
+    <div class="toolbar" style="justify-content:space-between; margin-bottom:10px;">
+      <strong style="font-size:15px;">分冊作答統計摘要</strong>
+      <button class="btn" type="button" onclick="tapTwice(this, resetTermStats)">重設統計</button>
+    </div>
+    <div class="stats-grid" id="stats-bar"></div>
+
+    <div id="practice-title">請點選任一單元的「單元練習」，或在上方依年級分冊勾選範圍後按「開始混合練習」。</div>
+    <div id="practice-score" style="margin:6px 0 12px; color:#4b5563;"></div>
+    <div id="practice-list"></div>
+  </div>
+
+  <h2>錯題本與重練（localStorage）</h2>
+  <div id="wrong-panel">
+    <div class="toolbar" style="justify-content:space-between; margin-bottom:10px;">
+      <div id="wrong-summary" style="font-weight:600;">目前錯題：0 題｜本輪已克服：0 題</div>
+      <div class="toolbar">
+        <button class="btn primary" type="button" onclick="startWrongReview()">錯題重練</button>
+        <button class="btn warn" type="button" onclick="tapTwice(this, clearWrongBook)">清空錯題本</button>
+      </div>
+    </div>
+    <div id="wrong-list"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "one_grade_math_wrong_book_v1";
+    const STATS_KEY = "one_grade_math_term_stats_v1";
+
+    const TERMS = {
+      "1a": {
+        label: "一上",
+        units: [
+          { id: "1a-1", text: "1. 10以內的數：認識 1～10 與 0、表示數量。", url: "https://market.cloud.edu.tw/resources/video/1828503" },
+          { id: "1a-2", text: "2. 比長短：比較長短、高矮、厚薄，認識直線與曲線。", url: "https://www.learnmode.net/course/592068/content" },
+          { id: "1a-3", text: "3. 排順序、比多少：數字排序、序數（「第幾個」與「幾個」的差別）、比多少。", url: "https://www.junyiacademy.org/topics/k-m1a" },
+          { id: "1a-4", text: "4. 分與合：拆解與組合數量（特別重視 10 的分與合，為加減法打底）。", url: "https://market.cloud.edu.tw/resources/video/1828461" },
+          { id: "1a-5", text: "5. 方盒、圓罐、球：立體形體的堆疊與分類、初步認識平面圖形、做造型。" },
+          { id: "1a-6", text: "6. 30以內的數：數到 20、30、表示數量、排順序與比大小。" },
+          { id: "1a-7", text: "7. 10以內的加法：合併、添加、0 的加法與算式練習。" },
+          { id: "1a-8", text: "8. 10以內的減法：拿走、比較多多少/少多少、加減混合暖身。" },
+          { id: "1a-9", text: "9. 幾點鐘：時間先後與長短、認識時鐘、看幾點鐘與幾點半。" }
+        ]
+      },
+      "1b": {
+        label: "一下",
+        units: [
+          { id: "1b-1", text: "1. 50以內的數", url: "https://www.junyiacademy.org/topics/k-m1a" },
+          { id: "1b-2", text: "2. 18以內的加法", url: "https://digitalmaster.knsh.com.tw/all/video/e/math.html" },
+          { id: "1b-3", text: "3. 圖形與分類" },
+          { id: "1b-4", text: "4. 18以內的減法" },
+          { id: "1b-5", text: "5. 有多長" },
+          { id: "1b-6", text: "6. 100以內的數" },
+          { id: "1b-7", text: "7. 認識錢幣" },
+          { id: "1b-8", text: "8. 二位數的加減" },
+          { id: "1b-9", text: "9. 幾月幾日星期幾" }
+        ]
+      },
+      "2a": {
+        label: "二上",
+        units: [
+          { id: "2a-1", text: "200 以內的數：數數、百／十／一位值概念、錢幣使用與比大小" },
+          { id: "2a-2", text: "二位數的直式加減與加減關係：直式計算、驗算、加減應用題" },
+          { id: "2a-3", text: "量長度與面積比較：個別單位測量、公分認識與長度加減；面積的直接／間接／個別單位比較" },
+          { id: "2a-4", text: "兩步驟加減：兩步驟加、減與加減混合應用" },
+          { id: "2a-5", text: "乘法與時間：乘法表暖身（2、5、4、8 與 3、6、9、7）、幾時幾分，以及容量與重量概念" }
+        ]
+      },
+      "2b": {
+        label: "二下",
+        units: [
+          { id: "2b-1", text: "1000 以內的數與三位數加減：位值擴展與直式加減計算" },
+          { id: "2b-2", text: "長度換算與圖形：公尺和公分、平面圖形與立體圖形、分類活動" },
+          { id: "2b-3", text: "時間與應用：年、月、日等時間單位與兩步驟應用問題" },
+          { id: "2b-4", text: "乘法、分分看與分數：乘法熟練、等分／包含除與簡單分數入門" }
+        ]
+      }
+    };
+
+    Object.entries(TERMS).forEach(([t, info]) => info.units.unshift({ id: `${t}-c`, text: "★ 挑戰題：多步驟思考" }));
+
+    function tapTwice(btn, action) {
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+      clearTimeout(btn.timer);
+      const armed = btn.dataset.armed === "1";
+      btn.dataset.armed = armed ? "" : "1";
+      if (armed) action();
+      btn.textContent = armed ? "已清除" : "再按一次確認";
+      btn.timer = setTimeout(() => { btn.dataset.armed = ""; btn.textContent = btn.dataset.label; }, armed ? 1500 : 4000);
+    }
+
+    const ALL_UNITS = Object.entries(TERMS).flatMap(([term, info]) =>
+      info.units.map(u => ({ ...u, term, termLabel: info.label }))
+    );
+
+    function createEmptyStats() {
+      return {
+        "1a": { answered: 0, correct: 0 },
+        "1b": { answered: 0, correct: 0 },
+        "2a": { answered: 0, correct: 0 },
+        "2b": { answered: 0, correct: 0 }
+      };
+    }
+
+    function loadTermStats() {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        const base = createEmptyStats();
+        if (parsed && typeof parsed === "object") {
+          Object.keys(base).forEach(k => {
+            if (parsed[k]) {
+              base[k].answered = Number(parsed[k].answered) || 0;
+              base[k].correct = Number(parsed[k].correct) || 0;
+            }
+          });
+        }
+        return base;
+      } catch (_) {
+        return createEmptyStats();
+      }
+    }
+
+    function saveTermStats(stats) {
+      try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+      } catch (_) {}
+    }
+
+    function recordTermStat(termKey, isCorrect) {
+      if (!TERMS[termKey]) return;
+      const stats = loadTermStats();
+      stats[termKey].answered += 1;
+      if (isCorrect) stats[termKey].correct += 1;
+      saveTermStats(stats);
+      renderTermStats();
+    }
+
+    function resetTermStats() {
+      saveTermStats(createEmptyStats());
+      renderTermStats();
+    }
+
+    function renderTermStats() {
+      const stats = loadTermStats();
+      const bar = document.getElementById("stats-bar");
+      bar.innerHTML = Object.entries(TERMS).map(([termKey, info]) => {
+        const s = stats[termKey] || { answered: 0, correct: 0 };
+        const rate = s.answered > 0 ? `${Math.round((s.correct / s.answered) * 100)}%` : "0%";
+        return `
+          <div class="stat-card">
+            <div class="stat-term">${info.label}</div>
+            <div class="stat-val">${rate}</div>
+            <div class="stat-sub">作答 ${s.answered} 題・答對 ${s.correct} 題</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function clockSVG(h, m, label = "") {
+      const hDeg = ((h % 12) + m / 60) * 30;
+      const mDeg = m * 6;
+      const nums = Array.from({ length: 12 }, (_, i) => {
+        const n = i + 1;
+        const rad = (n * 30 - 90) * Math.PI / 180;
+        return `<text x="${(50 + 34 * Math.cos(rad)).toFixed(1)}" y="${(50 + 34 * Math.sin(rad) + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700">${n}</text>`;
+      }).join("");
+      return `<div style="text-align:center"><svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fff" stroke="#2563eb" stroke-width="3"/>${nums}<line x1="50" y1="50" x2="50" y2="27" stroke="#0f172a" stroke-width="4" stroke-linecap="round" transform="rotate(${hDeg} 50 50)"/><line x1="50" y1="50" x2="50" y2="18" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" transform="rotate(${mDeg} 50 50)"/><circle cx="50" cy="50" r="3.5" fill="#2563eb"/></svg><div style="font-size:12px;color:#4b5563">${label}</div></div>`;
+    }
+
+    const COIN_MAP = {
+      50: { r: 21, fill: "#facc15", stroke: "#ca8a04" },
+      10: { r: 19, fill: "#e2e8f0", stroke: "#64748b" },
+      5:  { r: 17, fill: "#cbd5e1", stroke: "#475569" },
+      1:  { r: 15, fill: "#fdba74", stroke: "#c2410c" }
+    };
+    function coinsHTML(list) {
+      return list.map(v => {
+        const c = COIN_MAP[v];
+        const d = c.r * 2 + 4;
+        return `<svg width="${d}" height="${d}" viewBox="0 0 ${d} ${d}"><circle cx="${d/2}" cy="${d/2}" r="${c.r}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/><text x="${d/2}" y="${d/2+4}" text-anchor="middle" font-size="12" font-weight="700">${v}</text></svg>`;
+      }).join("");
+    }
+
+    function rulerSVG(cfg) {
+      const padL = 78, padR = 24, w = 440, barH = 18, gap = 12;
+      const max = cfg.max || 20;
+      const step = cfg.step || 1;
+      const unit = cfg.unit || "";
+      const scale = (w - padL - padR) / max;
+      const rulerY = cfg.bars.length * (barH + gap) + 12;
+      const h = rulerY + 34;
+
+      const bars = cfg.bars.map((b, i) => {
+        const y = 8 + i * (barH + gap);
+        const start = b.start || 0;
+        const x = padL + start * scale;
+        const bw = Math.max(4, b.val * scale);
+        return `
+          <text x="${padL - 8}" y="${y + 13}" text-anchor="end" font-size="12" font-weight="700" fill="#1f2937">${b.label}</text>
+          <rect x="${x.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${barH}" rx="4" fill="${b.color}" stroke="#334155" stroke-width="1" />
+          ${b.showVal ? `<text x="${(x + bw / 2).toFixed(1)}" y="${y + 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${b.val}${unit}</text>` : ""}
+        `;
+      }).join("");
+
+      const ticks = [];
+      for (let v = 0; v <= max; v += step) {
+        const x = padL + v * scale;
+        const isMajor = (max <= 10) || (v % 5 === 0) || (v === max);
+        ticks.push(`<line x1="${x.toFixed(1)}" y1="${rulerY}" x2="${x.toFixed(1)}" y2="${rulerY + (isMajor ? 11 : 6)}" stroke="#334155" stroke-width="${isMajor ? 1.5 : 1}" />`);
+        if (isMajor) {
+          ticks.push(`<text x="${x.toFixed(1)}" y="${rulerY + 24}" text-anchor="middle" font-size="10.5" fill="#334155">${v}</text>`);
+        }
+      }
+
+      return `
+        <svg width="100%" style="max-width:${w}px" viewBox="0 0 ${w} ${h}" role="img" aria-label="尺規長度比較圖">
+          ${bars}
+          <rect x="${padL}" y="${rulerY}" width="${w - padL - padR}" height="28" rx="3" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.2" />
+          ${ticks.join("")}
+        </svg>
+      `;
+    }
+
+    function shapeSVG(kind, label = "") {
+      let body = "";
+      if (kind === "cube") {
+        body = `
+          <polygon points="24,26 64,26 78,14 38,14" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="2"/>
+          <polygon points="64,26 78,14 78,56 64,68" fill="#93c5fd" stroke="#1d4ed8" stroke-width="2"/>
+          <rect x="24" y="26" width="40" height="42" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+        `;
+      } else if (kind === "cylinder") {
+        body = `
+          <rect x="26" y="22" width="48" height="44" fill="#bbf7d0" stroke="#15803d" stroke-width="2"/>
+          <ellipse cx="50" cy="66" rx="24" ry="8" fill="#86efac" stroke="#15803d" stroke-width="2"/>
+          <ellipse cx="50" cy="22" rx="24" ry="8" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+        `;
+      } else if (kind === "sphere") {
+        body = `
+          <defs><radialGradient id="spGrad" cx="35%" cy="30%"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient></defs>
+          <circle cx="50" cy="44" r="26" fill="url(#spGrad)" stroke="#b45309" stroke-width="2"/>
+        `;
+      } else if (kind === "triangle") {
+        body = `<polygon points="50,18 20,68 80,68" fill="#fde68a" stroke="#b45309" stroke-width="2.2"/>`;
+      } else if (kind === "square") {
+        body = `<rect x="24" y="22" width="52" height="52" rx="2" fill="#e9d5ff" stroke="#7e22ce" stroke-width="2.2"/>`;
+      } else if (kind === "pentagon") {
+        body = `<polygon points="50,16 78,36 67,68 33,68 22,36" fill="#fbcfe8" stroke="#be185d" stroke-width="2.2"/>`;
+      }
+      return `
+        <div style="text-align:center;padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px;background:#fff">
+          <svg width="96" height="82" viewBox="0 0 100 84" role="img" aria-label="${label}">${body}</svg>
+          <div style="font-size:12px;color:#374151;font-weight:600">${label}</div>
+        </div>
+      `;
+    }
+
+    function calendarSVG(cfg) {
+      const cols = 7;
+      const startDow = cfg.startDow || 0;
+      const daysInMonth = cfg.daysInMonth || 30;
+      const today = cfg.today;
+      const target = cfg.target;
+      const weeks = ["日", "一", "二", "三", "四", "五", "六"];
+      const cellW = 36, cellH = 26, padX = 12, topY = 44;
+
+      const headers = weeks.map((w, i) =>
+        `<text x="${padX + i * cellW + cellW / 2}" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#4b5563">${w}</text>`
+      ).join("");
+
+      const cells = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const idx = startDow + (d - 1);
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        const x = padX + c * cellW;
+        const y = topY + r * cellH;
+        let fill = "#ffffff", stroke = "#e5e7eb", textColor = "#1f2937", tag = "";
+        if (d === today) {
+          fill = "#dbeafe"; stroke = "#2563eb"; textColor = "#1d4ed8"; tag = "今";
+        } else if (target && d === target) {
+          fill = "#dcfce7"; stroke = "#16a34a"; textColor = "#15803d"; tag = "後";
+        }
+        cells.push(`
+          <rect x="${x + 2}" y="${y + 2}" width="${cellW - 4}" height="${cellH - 4}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+          <text x="${x + cellW / 2}" y="${y + 17}" text-anchor="middle" font-size="11.5" font-weight="${tag ? "700" : "500"}" fill="${textColor}">${d}${tag ? `(${tag})` : ""}</text>
+        `);
+      }
+
+      const totalRows = Math.ceil((startDow + daysInMonth) / cols);
+      const w = padX * 2 + cols * cellW;
+      const h = topY + totalRows * cellH + 10;
+
+      return `
+        <div style="width:100%;max-width:${w}px">
+          <svg width="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="${cfg.title || "月曆"}">
+            <rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#fff" stroke="#cbd5e1"/>
+            <text x="${w / 2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">${cfg.title || "月曆"}</text>
+            ${headers}
+            ${cells.join("")}
+          </svg>
+          ${cfg.note ? `<div style="font-size:12px;color:#4b5563;margin-top:4px">${cfg.note}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function polarPoint(cx, cy, r, deg) {
+      const rad = (deg - 90) * Math.PI / 180;
+      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+    }
+
+    function pieSlice(cx, cy, r, startDeg, endDeg, fill) {
+      const [x1, y1] = polarPoint(cx, cy, r, startDeg);
+      const [x2, y2] = polarPoint(cx, cy, r, endDeg);
+      const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+      return `<path d="M ${cx} ${cy} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="${fill}" stroke="#334155" stroke-width="1.5"/>`;
+    }
+
+    function fractionSVG(cfg) {
+      const pies = (cfg.items || []).map(it => {
+        const step = 360 / it.den;
+        const slices = Array.from({ length: it.den }, (_, i) => {
+          const filled = i < it.num;
+          return pieSlice(50, 48, 34, i * step, (i + 1) * step, filled ? (it.color || "#3b82f6") : "#f1f5f9");
+        }).join("");
+        return `
+          <div style="text-align:center;padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#fff">
+            <svg width="100" height="96" viewBox="0 0 100 96" role="img" aria-label="${it.label || `${it.num}/${it.den}`}">${slices}</svg>
+            <div style="font-size:13px;font-weight:700;color:#1f2937">${it.label || `${it.num}/${it.den}`}</div>
+          </div>
+        `;
+      }).join("");
+      return `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">${pies}</div>`;
+    }
+
+    const UNIT_BANK = {
+      "1a-1": [
+        { q: "盤子裡有 6 顆蘋果，吃掉 0 顆，還剩幾顆？", opts: ["6 顆", "0 顆", "5 顆", "7 顆"], ans: "6 顆", exp: "吃掉 0 顆還是 6 顆。" },
+        { q: "空盒子的數量（0）與 1 顆糖比較：", opts: ["＞", "＜", "＝", "無法比較"], ans: "＜", exp: "0 小於 1。" },
+        { q: "下列哪一個數字表示「沒有」？", opts: ["0", "1", "10", "5"], ans: "0", exp: "0 代表沒有、空集合。" },
+        { q: "手掌張開有 5 隻手指，兩隻手合起來共有幾隻？", opts: ["10 隻", "8 隻", "5 隻", "9 隻"], ans: "10 隻", exp: "5 ＋ 5 ＝ 10。" },
+        { q: "從 1 數到 10，第 8 個數是幾？", opts: ["8", "7", "9", "10"], ans: "8", exp: "1～10 的第 8 個數就是 8。" }
+      ],
+      "1a-2": [
+        { q: "紅絲帶長 9 格，藍絲帶長 6 格，哪一條比較長，長幾格？", ruler: { max: 10, step: 1, unit: "格", bars: [{ label: "紅絲帶", val: 9, color: "#ef4444", showVal: true }, { label: "藍絲帶", val: 6, color: "#3b82f6", showVal: true }] }, opts: ["紅絲帶，長 3 格", "藍絲帶，長 3 格", "一樣長", "紅絲帶，長 2 格"], ans: "紅絲帶，長 3 格", exp: "9 − 6 ＝ 3。" },
+        { q: "哥哥身高 125 公分、妹妹身高 118 公分，比高矮：", ruler: { max: 140, step: 10, unit: "cm", bars: [{ label: "哥哥", val: 125, color: "#0284c7", showVal: true }, { label: "妹妹", val: 118, color: "#ec4899", showVal: true }] }, opts: ["＞", "＜", "＝", "無法比較"], ans: "＞", exp: "125 大於 118。" },
+        { q: "教室門框的邊是直線，皮球的邊緣看起來像什麼？", opts: ["曲線", "直線", "正方形", "無法判斷"], ans: "曲線", exp: "圓形或球體邊緣是彎曲的。" },
+        { q: "字典比薄本子厚，比厚薄時字典（ ）薄本子。", opts: ["＞", "＜", "＝", "無法比較"], ans: "＞", exp: "字典比較厚。" },
+        { q: "用迴紋針量鉛筆長 7 個，量蠟筆長 5 個，哪一支較短？", ruler: { max: 10, step: 1, unit: "個", bars: [{ label: "鉛筆", val: 7, color: "#f59e0b", showVal: true }, { label: "蠟筆", val: 5, color: "#10b981", showVal: true }] }, opts: ["蠟筆", "鉛筆", "一樣長", "無法比較"], ans: "蠟筆", exp: "5 小於 7，蠟筆較短。" }
+      ],
+      "1a-3": [
+        { q: "一排 8 張貼紙，從左數第 3 張到第 6 張共有幾張？", opts: ["4 張", "3 張", "5 張", "6 張"], ans: "4 張", exp: "第 3、4、5、6 張共 4 張。" },
+        { q: "「第 7 個」與「7 個」的意思：", opts: ["不一樣", "一樣", "都代表 7", "無法比較"], ans: "不一樣", exp: "序數代表位置，數量代表總數。" },
+        { q: "排隊時小華排第 5 個，他前面有幾個人？", opts: ["4 人", "5 人", "6 人", "1 人"], ans: "4 人", exp: "第 5 個前面有 1、2、3、4 共 4 人。" },
+        { q: "把 3、9、6 由小到大排，排在中間的是：", opts: ["6", "3", "9", "無法排"], ans: "6", exp: "順序為 3、6、9。" },
+        { q: "有 7 朵紅花、10 朵黃花，哪一種花比較多？", opts: ["黃花", "紅花", "一樣多", "無法比較"], ans: "黃花", exp: "10 大於 7。" }
+      ],
+      "1a-4": [
+        { q: "10 可以分成 4 和幾？（4 ＋ □ ＝ 10）", opts: ["6", "5", "7", "4"], ans: "6", exp: "4 ＋ 6 ＝ 10。" },
+        { q: "3 合 7（ ）5 合 5", opts: ["＞", "＜", "＝", "無法比較"], ans: "＝", exp: "兩邊合起來都是 10。" },
+        { q: "8 可以分成 3 和幾？", opts: ["5", "6", "4", "7"], ans: "5", exp: "3 ＋ 5 ＝ 8。" },
+        { q: "2 和 7 合起來是幾？", opts: ["9", "8", "10", "5"], ans: "9", exp: "2 ＋ 7 ＝ 9。" },
+        { q: "10 拆成兩數，下列哪一組不對？", opts: ["3 和 6", "1 和 9", "2 和 8", "4 和 6"], ans: "3 和 6", exp: "3 ＋ 6 ＝ 9，不是 10。" }
+      ],
+      "1a-5": [
+        { q: "疊高塔時，哪一種形體最穩？", shapes: [{ kind: "cube", label: "方盒" }, { kind: "cylinder", label: "圓罐" }, { kind: "sphere", label: "球" }], opts: ["方盒", "球", "圓罐側放", "都可以"], ans: "方盒", exp: "方盒有平坦的面。" },
+        { q: "正方體的面數（6）與三角形邊數（3）比較：", shapes: [{ kind: "cube", label: "方盒/正方體" }, { kind: "triangle", label: "三角形" }], opts: ["＞", "＜", "＝", "無法比較"], ans: "＞", exp: "6 大於 3。" },
+        { q: "下列哪一種形體最容易滾動？", shapes: [{ kind: "sphere", label: "球" }, { kind: "cube", label: "方盒" }], opts: ["球", "方盒", "長方體", "三角柱"], ans: "球", exp: "球面沒有稜角，最容易滾動。" },
+        { q: "圓罐立起來時，上下兩個面是什麼形狀？", shapes: [{ kind: "cylinder", label: "圓罐" }], opts: ["圓形", "正方形", "三角形", "長方形"], ans: "圓形", exp: "圓罐底面為圓形。" },
+        { q: "用 4 個小方盒可以拼成一個較大的：", opts: ["方盒或長方體", "球體", "圓錐", "圓柱"], ans: "方盒或長方體", exp: "平面堆疊可組成長方體或方盒。" }
+      ],
+      "1a-6": [
+        { q: "從 18 往後數 5 個數，會數到幾？", opts: ["23", "22", "24", "13"], ans: "23", exp: "18 ＋ 5 ＝ 23。" },
+        { q: "29（ ）27", opts: ["＞", "＜", "＝", "無法比較"], ans: "＞", exp: "29 大於 27。" },
+        { q: "20 往前數 1 個數是幾？", opts: ["19", "21", "18", "10"], ans: "19", exp: "20 − 1 ＝ 19。" },
+        { q: "2 個十和 6 個一是多少？", opts: ["26", "62", "206", "8"], ans: "26", exp: "20 ＋ 6 ＝ 26。" },
+        { q: "15（ ）25", opts: ["＞", "＜", "＝", "無法比較"], ans: "＜", exp: "15 小於 25。" }
+      ],
+      "1a-7": [
+        { q: "5 ＋ 4 ＝（ ）", opts: ["9", "8", "1", "10"], ans: "9", exp: "5 ＋ 4 ＝ 9。" },
+        { q: "6 ＋ 0（ ）6", opts: ["＞", "＜", "＝", "無法比較"], ans: "＝", exp: "加 0 不變。" },
+        { q: "樹上有 3 隻鳥，又飛來 5 隻，共有幾隻？", opts: ["8 隻", "2 隻", "7 隻", "9 隻"], ans: "8 隻", exp: "3 ＋ 5 ＝ 8。" },
+        { q: "0 ＋ 9 ＝（ ）", opts: ["9", "0", "10", "8"], ans: "9", exp: "0 加任何數等於該數。" },
+        { q: "7 ＋ 2（ ）4 ＋ 4", opts: ["＞", "＜", "＝", "無法比較"], ans: "＞", exp: "9 大於 8。" }
+      ],
+      "1a-8": [
+        { q: "10 − 3 ＝（ ）", opts: ["7", "13", "6", "8"], ans: "7", exp: "10 − 3 ＝ 7。" },
+        { q: "9 − 2（ ）8 − 3", opts: ["＞", "＜", "＝", "無法比較"], ans: "＞", exp: "7 大於 5。" },
+        { q: "有 8 顆糖，吃掉 5 顆，還剩幾顆？", opts: ["3 顆", "13 顆", "4 顆", "2 顆"], ans: "3 顆", exp: "8 − 5 ＝ 3。" },
+        { q: "7 − 0 ＝（ ）", opts: ["7", "0", "6", "8"], ans: "7", exp: "減 0 不變。" },
+        { q: "10 朵花比 6 朵花多幾朵？", opts: ["4 朵", "16 朵", "3 朵", "5 朵"], ans: "4 朵", exp: "10 − 6 ＝ 4。" }
+      ],
+      "1a-9": [
+        { q: "看鐘面，現在是幾點？", clock: { h: 7, m: 30, label: "現在時間" }, opts: ["7 點半", "8 點半", "6 點半", "7 點整"], ans: "7 點半", exp: "分針指 6、時針走過 7 是 7 點半。" },
+        { q: "比較左右兩個鐘面，哪個時間比較晚？", clocks: [{ h: 8, m: 30, label: "左邊" }, { h: 8, m: 0, label: "右邊" }], opts: ["＞", "＜", "＝", "無法比較"], ans: "＞", exp: "8 點半比 8 點整晚。" },
+        { q: "現在是 3 點鐘，再過 2 小時是幾點？", clock: { h: 3, m: 0, label: "3 點鐘" }, opts: ["5 點鐘", "1 點鐘", "4 點鐘", "6 點鐘"], ans: "5 點鐘", exp: "3 ＋ 2 ＝ 5。" },
+        { q: "分針指著 12、時針指著 9，是幾點？", opts: ["9 點鐘", "12 點鐘", "9 點半", "3 點鐘"], ans: "9 點鐘", exp: "分針指 12 為整點。" },
+        { q: "刷牙通常花幾分鐘？", opts: ["約 3 分鐘", "約 3 小時", "約 3 天", "約 3 年"], ans: "約 3 分鐘", exp: "刷牙時間短，用分鐘衡量。" }
+      ],
+      "1b-1": [
+        { q: "48（ ）45", opts: ["＞", "＜", "＝", "無法比較"], ans: "＞", exp: "48 大於 45。" },
+        { q: "35 往前數 2 個數是幾？", opts: ["33", "37", "34", "32"], ans: "33", exp: "35 − 2 ＝ 33。" },
+        { q: "4 個十和 9 個一是多少？", opts: ["49", "94", "409", "13"], ans: "49", exp: "40 ＋ 9 ＝ 49。" },
+        { q: "50 往前數 10 個數是幾？", opts: ["40", "49", "60", "30"], ans: "40", exp: "50 − 10 ＝ 40。" },
+        { q: "39（ ）41", opts: ["＞", "＜", "＝", "無法比較"], ans: "＜", exp: "39 小於 41。" }
+      ],
+    };
+
+    // 簡寫題庫：[題目, 選項(第一個是正解) 或 ＞＜＝, 解析, 圖示]
+    const R = (bars, max = 25) => ({ ruler: { max, step: 1, unit: "cm", bars: bars.map(([label, val, color, start]) => ({ label, val, color, start, showVal: true })) } });
+    const S = (...k) => ({ shapes: k.map(x => ({ kind: x, label: { sphere: "球", cube: "方盒", triangle: "三角形", square: "正方形", pentagon: "五邊形" }[x] })) });
+    const C = (title, startDow, daysInMonth, today, target) => ({ calendar: { title, startDow, daysInMonth, today, target } });
+    const F = (...p) => ({ fraction: { items: p.map(([num, den]) => ({ num, den })) } });
+    const MORE = {
+      "1a-c": [["5 ＋ 4 − 6 ＝（ ）","3|9|15|5","9−6＝3。"],["3 ＋ □ ＝ 10 − 1，□ 是多少？","6|7|9|4","10−1＝9，3＋6＝9。"],["小華有 10 顆糖，早上吃 3 顆，下午吃 2 顆，還剩幾顆？","5 顆|7 顆|8 顆|9 顆","10−3−2＝5。"],["哥哥有 7 本書，弟弟有 3 本。哥哥給弟弟幾本，兩人會一樣多？","2 本|4 本|3 本|5 本","給 2 本後，兩人都是 5 本。"],["找規律：2、4、6、□、10","8|7|9|5","每次多 2。"],["小英排隊，前面有 4 人，後面也有 4 人，這一排共幾人？","9 人|8 人|4 人|10 人","還要算小英自己。"],["△ ＋ △ ＝ 8，兩個 △ 一樣大，△ 是多少？","4|8|2|6","4＋4＝8。"],["盤子有 9 顆草莓，哥哥吃 2 顆，妹妹比哥哥多吃 1 顆，還剩幾顆？","4 顆|6 顆|5 顆|3 顆","妹妹吃 3 顆，9−2−3＝4。"],["小明有 3 顆糖，媽媽再給 5 顆，吃掉 2 顆，剩幾顆？","6 顆|8 顆|10 顆|4 顆","3＋5−2＝6。"],["□ ＋ 4 ＝ 9 − 2，□ 是多少？","3|7|5|11","9−2＝7，3＋4＝7。"],["排隊時，小美前面有 3 人，後面有 5 人，全部幾人？","9 人|8 人|7 人|10 人","還要算小美：3＋1＋5＝9。"],["哥哥有 8 張貼紙，給弟弟 2 張後兩人一樣多。弟弟原來有幾張？","4 張|6 張|10 張|2 張","哥哥剩 6 張，弟弟原來是 6−2＝4 張。"],["10 − □ ＝ 2 ＋ 3，□ 是多少？","5|8|7|3","10−5＝5。"],["一排小旗，紅旗從左數第 5 支，從右數第 3 支，共有幾支？","7 支|8 支|9 支|6 支","5＋3−1＝7。"],["現在是 7 點半，1 小時前是幾點？","6 點半|8 點半|7 點|6 點","往前 1 小時。"],["藍球有 3 個，紅球比藍球多 4 個，兩種球共幾個？","10 個|7 個|4 個|11 個","紅球 7 個，3＋7＝10。"]],
+      "1b-c": [["8 ＋ 7 − 9 ＝（ ）","6|15|8|7","15−9＝6。"],["□ − 6 ＝ 7，□ 是多少？","13|1|12|14","7＋6＝13。"],["小華有 45 元，花 28 元買鉛筆盒，爸爸再給 10 元，現在有幾元？","27 元|17 元|7 元|37 元","45−28＋10＝27。"],["一個二位數，個位是 3，十位數字比個位數字多 5，這個數是多少？","83|38|53|85","十位是 3＋5＝8。"],["3 個 10 元、2 個 5 元、4 個 1 元，共幾元？","44 元|39 元|49 元|34 元","30＋10＋4＝44。"],["哥哥有 52 張卡片，弟弟比哥哥少 18 張，兩人共有幾張？","86 張|34 張|70 張|122 張","弟弟 34 張，52＋34＝86。"],["6 月 3 日是星期三，6 月 17 日是星期幾？","星期三|星期四|星期二|星期五","相差 14 天，剛好 2 週。"],["找規律：5、10、15、□、25","20|16|24|18","每次多 5。"]],
+      "2a-c": [["86 − 39 ＋ 25 ＝（ ）","72|22|62|100","47＋25＝72。"],["□ ＋ 47 ＝ 95，□ 是多少？","48|52|58|142","95−47＝48。"],["一盒布丁 8 個，買 3 盒，吃掉 5 個，剩幾個？","19 個|24 個|29 個|6 個","8×3−5＝19。"],["姐姐有 65 元，比妹妹多 27 元，兩人共有幾元？","103 元|157 元|38 元|92 元","妹妹 38 元，65＋38＝103。"],["十位數字是 7，而且不超過 200 的最大數是多少？","179|197|170|79","百位最大是 1，個位最大是 9。"],["4 × 6 ＋ 5 × 3 ＝（ ）","39|87|33|45","24＋15＝39。"],["3 時 45 分再過 30 分鐘是幾時幾分？","4 時 15 分|3 時 75 分|4 時 45 分|4 時 30 分","先過 15 分到 4 時，再過 15 分。"],["繩子長 90 公分，剪下兩段各 28 公分，還剩幾公分？","34 公分|62 公分|56 公分|44 公分","90−28−28＝34。"]],
+      "2b-c": [["1000 − 368 − 254 ＝（ ）","378|622|388|478","632−254＝378。"],["□ × 6 ＝ 42，□ 是多少？","7|36|6|8","七六四十二。"],["每包餅乾 6 片，4 包平分給 3 人，每人幾片？","8 片|6 片|12 片|7 片","6×4÷3＝8。"],["2 公尺的緞帶剪掉 75 公分，剩幾公分？","125 公分|135 公分|25 公分|275 公分","200−75＝125。"],["35 顆糖，每 8 顆裝一袋，最多可裝滿幾袋？","4 袋|5 袋|3 袋|27 袋","8×4＝32，剩 3 顆。"],["蛋糕平分成 8 份，吃掉 3 份，剩下幾分之幾？","5/8|3/8|5/3|3/5","剩 5 份。"],["用 3、0、7 各一次排成三位數，最小是多少？","307|037|370|703","百位不能是 0。"],["5 月 28 日再過 10 天是幾月幾日？（5 月有 31 天）","6 月 7 日|6 月 8 日|5 月 38 日|6 月 6 日","到 5/31 是 3 天，再 7 天。"]],
+      "1b-2": [["9 ＋ 8 ＝（ ）","17|16|18|15","9 ＋ 8 ＝ 17。"],["8 ＋ 7（ ）9 ＋ 5","＞","15 大於 14。"],["7 ＋ 6 ＝（ ）","13|12|14|11","7 ＋ 6 ＝ 13。"],["先湊 10：8 ＋ 5 ＝ 8 ＋ 2 ＋（ ）","3|5|2|4","5 拆成 2 和 3。"],["哥哥有 9 顆彈珠，弟弟有 9 顆，共有幾顆？","18 顆|17 顆|16 顆|19 顆","9 ＋ 9 ＝ 18。"]],
+      "1b-3": [["下列哪一個不是平面圖形？","球體|三角形|正方形|圓形","球體是立體形體。",S("sphere","triangle","square")],["正方形的邊數（ ）五邊形的邊數","＜","4 小於 5。",S("square","pentagon")],["正方形有幾個角？","4 個|3 個|5 個|6 個","正方形有 4 個角。",S("square")],["按「顏色」分類時，紅圓形與紅正方形會分在：","同一類|不同類|不能分|只看大小","同色為一類。"],["三角形有幾條邊？","3 條|4 條|2 條|5 條","三角形有 3 條邊。",S("triangle")]],
+      "1b-4": [["16 − 9 ＝（ ）","7|8|6|9","16 − 9 ＝ 7。"],["15 − 6（ ）14 − 7","＞","9 大於 7。"],["13 − 8 ＝（ ）","5|6|4|7","13 − 8 ＝ 5。"],["17 − 9 ＝（ ）","8|7|9|6","17 − 9 ＝ 8。"],["有 14 顆蘋果，賣掉 6 顆，還剩幾顆？","8 顆|7 顆|9 顆|6 顆","14 − 6 ＝ 8。"]],
+      "1b-5": [["鉛筆長 14 公分，橡皮擦長 5 公分，相差幾公分？","9 公分|19 公分|8 公分|10 公分","14 − 5 ＝ 9。",R([["鉛筆",14,"#f59e0b"],["橡皮擦",5,"#ec4899"]],20)],["20 公分（ ）16 公分 ＋ 6 公分","＜","16 ＋ 6 ＝ 22，20 小於 22。"],["彩帶剪掉 7 公分後還剩 18 公分，原來長幾公分？","25 公分|11 公分|24 公分|19 公分","18 ＋ 7 ＝ 25。",R([["剩餘",18,"#0ea5e9"],["剪掉",7,"#ef4444",18]])],["尺量起點應該對齊：","0 刻度|1 刻度|尺尾端|隨意對齊","從 0 刻度開始量。"],["緞帶長 12 公分，接上 8 公分後共長幾公分？","20 公分|4 公分|18 公分|22 公分","12 ＋ 8 ＝ 20。",R([["原緞帶",12,"#8b5cf6"],["接上",8,"#10b981",12]])]],
+      "1b-6": [["94（ ）89","＞","94 大於 89。"],["7 個十和 6 個一是多少？","76|67|706|13","70 ＋ 6 ＝ 76。"],["100 是幾個十？","10 個|1 個|100 個|5 個","10 個十是 100。"],["80 往後數 5 個數是幾？","85|75|90|81","80 ＋ 5 ＝ 85。"],["68（ ）86","＜","68 小於 86。"]],
+      "1b-7": [["數一數，這些硬幣合起來共有幾元？","37 元|35 元|27 元|42 元","20＋15＋2 ＝ 37 元。",{coins:[10,10,5,5,5,1,1]}],["左邊的錢（ ）右邊的錢","＞","50 大於 45。",{coinGroups:[{label:"左邊",list:[50]},{label:"右邊",list:[10,10,10,10,5]}]}],["買 38 元的本子，付 50 元，應找回幾元？","12 元|88 元|22 元|18 元","50 − 38 ＝ 12 元。",{coins:[50]}],["1 個 50 元可以換成幾個 10 元？","5 個|10 個|4 個|6 個","5 個 10 元是 50 元。"],["數一數，這些硬幣共有幾元？","67 元|65 元|70 元|57 元","50＋10＋5＋2 ＝ 67 元。",{coins:[50,10,5,1,1]}]],
+      "1b-8": [["36 ＋ 24 ＝（ ）","60|50|62|58","36 ＋ 24 ＝ 60。"],["52 − 18 ＝（ ）","34|44|36|24","52 − 18 ＝ 34。"],["45 ＋ 19 ＝（ ）","64|54|63|65","45 ＋ 19 ＝ 64。"],["70 − 25 ＝（ ）","45|55|46|35","70 − 25 ＝ 45。"],["28 ＋ 15（ ）40","＞","43 大於 40。"]],
+      "1b-9": [["今天是 5 月 12 日星期二，再過 7 天是星期幾？","星期二|星期三|星期一|星期四","每 7 天回到同一星期。",C("5 月",5,21,12,19)],["30 天（ ）4 週（28 天）","＞","30 大於 28。"],["今天是 3 月 10 日，明天是幾月幾日？","3 月 11 日|3 月 9 日|4 月 10 日|3 月 12 日","10 的下一天是 11。",C("3 月",1,14,10,11)],["一週有幾天？","7 天|5 天|6 天|10 天","一週 7 天。"],["昨天是星期五，後天是星期幾？","星期一|星期日|星期六|星期二","今天是星期六，後天是星期一。"]],
+      "2a-1": [["1 個百、4 個十和 5 個一是多少？","145|154|415|109","100＋40＋5 ＝ 145。"],["198（ ）201","＜","198 小於 201。"],["170 往後數 10 是幾？","180|160|270|171","170 ＋ 10 ＝ 180。"],["2 個百是幾？","200|20|2|120","兩個 100 是 200。"],["136 的百位數字是幾？","1|3|6|13","百位數字是 1。"]],
+      "2a-2": [["65 − 28 ＝（ ）","37|43|47|33","65 − 28 ＝ 37。"],["48 ＋ 37 ＝（ ）","85|75|84|86","48 ＋ 37 ＝ 85。"],["驗算 54 − 19 ＝ 35，可用：","35 ＋ 19 ＝ 54|54 ＋ 19|35 − 19|54 − 35","差 ＋ 減數 ＝ 被減數。"],["80 − 36 ＝（ ）","44|54|46|34","80 − 36 ＝ 44。"],["29 ＋ 46（ ）75","＝","29 ＋ 46 ＝ 75。"]],
+      "2a-3": [["12 公分和 19 公分合起來是幾公分？","31 公分|21 公分|7 公分|30 公分","12 ＋ 19 ＝ 31。"],["45 公分 − 18 公分 ＝（ ）","27 公分|37 公分|23 公分|63 公分","45 − 18 ＝ 27。"],["甲紙卡蓋住 12 格，乙紙卡蓋住 15 格，哪張面積較大？","乙紙卡|甲紙卡|一樣大|無法比較","15 大於 12。"],["繩子長 30 公分，用去 14 公分，還剩幾公分？","16 公分|44 公分|24 公分|14 公分","30 − 14 ＝ 16。"],["28 公分（ ）32 公分","＜","28 小於 32。"]],
+      "2a-4": [["原有 40 顆糖，買進 15 顆再吃掉 8 顆，剩幾顆？","47 顆|33 顆|63 顆|48 顆","40＋15−8 ＝ 47。"],["公車原有 25 人，下車 6 人後又上車 9 人，現在有幾人？","28 人|10 人|40 人|22 人","25−6＋9 ＝ 28。"],["50 − 12 − 18 ＝（ ）","20|24|32|18","50−12−18 ＝ 20。"],["小明有 32 元，媽媽給 20 元，買書花 35 元，還剩幾元？","17 元|87 元|27 元|15 元","32＋20−35 ＝ 17。"],["30 ＋ 20 − 10（ ）45","＜","40 小於 45。"]],
+      "2a-5": [["4 × 7 ＝（ ）","28|24|32|21","四七二十八。"],["5 × 6 ＝（ ）","30|25|35|11","五六三十。"],["8 × 3（ ）4 × 6","＝","兩邊都是 24。"],["9 × 2 ＝（ ）","18|16|20|11","二九十八。"],["一瓶牛奶 1 公升，比 500 毫升：","多|少|一樣多|無法比較","1 公升 ＝ 1000 毫升。"]],
+      "2b-1": [["320 ＋ 180 ＝（ ）","500|400|490|510","320 ＋ 180 ＝ 500。"],["600 − 245 ＝（ ）","355|455|345|365","600 − 245 ＝ 355。"],["789（ ）798","＜","789 小於 798。"],["1000 是幾個百？","10 個|100 個|5 個|20 個","10 個百是 1000。"],["415 ＋ 200 ＝（ ）","615|435|515|605","415 ＋ 200 ＝ 615。"]],
+      "2b-2": [["1 公尺等於幾公分？","100 公分|10 公分|1000 公分|50 公分","1 公尺 ＝ 100 公分。"],["2 公尺 30 公分 ＝（ ）公分","230 公分|203 公分|50 公分|2300 公分","200 ＋ 30 ＝ 230。"],["150 公分（ ）1 公尺 40 公分","＞","150 大於 140。"],["正方體有幾個頂點？","8 個|6 個|12 個|4 個","正方體有 8 個頂點。",S("cube")],["教室黑板長約 4（ ）","公尺|公分|毫米|公斤","黑板較長，用公尺。"]],
+      "2b-3": [["一年有幾個月？","12 個月|10 個月|7 個月|30 個月","一年 12 個月。"],["2 年等於幾個月？","24 個月|14 個月|12 個月|36 個月","12 ＋ 12 ＝ 24。"],["3 星期（ ）20 天","＞","21 天大於 20 天。"],["4 月 28 日再過 5 天是 5 月幾日？（4 月有 30 天）","5 月 3 日|5 月 2 日|5 月 4 日|4 月 33 日","29、30、5/1、5/2、5/3。",C("4 月",3,30,28)],["1 天有幾小時？","24 小時|12 小時|60 小時|100 小時","一天 24 小時。"]],
+      "2b-4": [["12 顆糖平分給 4 個人，每人幾顆？","3 顆|4 顆|2 顆|6 顆","12 ÷ 4 ＝ 3。"],["18 顆蘋果，每 6 顆裝一袋，可裝幾袋？","3 袋|2 袋|4 袋|6 袋","18 ÷ 6 ＝ 3。"],["1/2 條吐司（ ）1/4 條吐司","＞","平分的份數越少，每份越大。",F([1,2],[1,4])],["20 ÷ 5 ＝（ ）","4|5|3|15","四五二十。"],["把 1 塊披薩平分成 4 份，吃掉 1 份是幾分之幾？","1/4|1/2|1/3|3/4","平分 4 份取 1 份。",F([1,4])]]
+    };
+    Object.entries(MORE).forEach(([id, list]) => {
+      UNIT_BANK[id] = list.map(([q, o, exp, v]) => {
+        const cmp = "＞＜＝".includes(o);
+        const opts = cmp ? ["＞", "＜", "＝", "無法比較"] : o.split("|");
+        return { q, opts, ans: cmp ? o : opts[0], exp, ...v };
+      });
+    });
+
+    // 一年級各單元：保留 2 題基礎題（優先留有圖示的），加 3 題進階題
+    let hardId = "";
+    const HARD = {};
+    `1a-1
+比 7 少 2 的數是幾？|5|9|6|4|7−2＝5。
+比 5 大、比 8 小的數有幾個？|2 個|3 個|4 個|1 個|只有 6 和 7。
+找規律：10、9、□、7、6|8|5|11|4|每次少 1。
+1a-2
+甲比乙長，乙比丙長，哪一個最短？|丙|甲|乙|一樣長|甲＞乙＞丙。
+紅線比藍線短，紅線比綠線長，哪一條最長？|藍線|紅線|綠線|一樣長|藍線＞紅線＞綠線。
+鉛筆長 8 格，蠟筆比鉛筆短 3 格，蠟筆長幾格？|5 格|11 格|3 格|6 格|8−3＝5。
+1a-3
+排隊時，小明從前面數第 4，從後面數第 3，共有幾人？|6 人|7 人|8 人|5 人|4＋3−1＝6。
+9 人排隊，小美前面有 6 人，她從後面數是第幾個？|第 3 個|第 4 個|第 2 個|第 7 個|小美後面有 2 人。
+把 8、2、10、5 由大到小排，第 3 個是幾？|5|8|2|10|10、8、5、2。
+1a-4
+10 分成兩份，一份比另一份多 2，較大的一份是多少？|6|4|8|7|6＋4＝10。
+□ ＋ 3 ＝ 10，那麼 □ ＋ 2 是多少？|9|7|5|12|□＝7，7＋2＝9。
+8 顆糖分給兩人，哥哥比弟弟多 2 顆，弟弟有幾顆？|3 顆|5 顆|6 顆|4 顆|5＋3＝8。
+1a-5
+有 3 個球、4 個方盒、2 個圓罐，可以滾動的有幾個？|5 個|3 個|9 個|6 個|球和圓罐會滾，3＋2＝5。
+2 個圓罐一共有幾個平平的圓面？|4 個|2 個|3 個|6 個|每個圓罐有 2 個。
+照規律排：球、方盒、球、方盒……第 7 個是什麼？|球|方盒|圓罐|三角形|單數位置都是球。
+1a-6
+比 19 多 3 的數是幾？|22|16|21|23|19＋3＝22。
+個位是 5，比 20 大、比 30 小的數是幾？|25|15|35|52|十位是 2。
+找規律：12、14、16、□|18|17|19|20|每次多 2。
+1a-7
+3 ＋ 2 ＋ 4 ＝（ ）|9|8|10|5|5＋4＝9。
+□ ＋ □ ＋ 2 ＝ 10，兩個 □ 一樣大，□ 是多少？|4|8|5|6|4＋4＋2＝10。
+紅球 4 個，藍球比紅球多 2 個，一共幾個？|10 個|6 個|8 個|9 個|藍球 6 個，4＋6＝10。
+1a-8
+10 − 4 − 3 ＝（ ）|3|9|6|4|6−3＝3。
+9 − □ ＝ 2 ＋ 1，□ 是多少？|6|3|7|5|9−6＝3。
+樹上有 8 隻鳥，飛走 3 隻，又飛來 2 隻，現在幾隻？|7 隻|3 隻|9 隻|5 隻|8−3＋2＝7。
+1a-9
+8 點開始看書，看了 1 小時又半小時，是幾點？|9 點半|9 點|10 點|8 點半|8 點→9 點→9 點半。
+比 6 點半早半小時是幾點？|6 點|7 點|5 點半|5 點|往前半小時。
+下午 3 點出門，5 點回家，出去了幾小時？|2 小時|8 小時|3 小時|5 小時|5−3＝2。
+1b-1
+十位是 4，個位比十位少 1，這個數是多少？|43|34|45|54|個位是 3。
+比 39 大 2 的數是幾？|41|37|40|59|39＋2＝41。
+找規律：20、25、30、□|35|31|40|45|每次多 5。
+1b-2
+6 ＋ 5 ＋ 4 ＝（ ）|15|14|16|11|11＋4＝15。
+□ ＋ 9 ＝ 17，□ 是多少？|8|9|7|26|17−9＝8。
+哥哥有 8 顆彈珠，弟弟比哥哥多 3 顆，兩人共幾顆？|19 顆|11 顆|13 顆|18 顆|弟弟 11 顆，8＋11＝19。
+1b-3
+1 個三角形和 2 個正方形，一共有幾條邊？|11 條|7 條|10 條|12 條|3＋4＋4＝11。
+4 個三角形一共有幾個角？|12 個|7 個|16 個|8 個|3＋3＋3＋3＝12。
+圓形、三角形、正方形各 1 個，一共有幾個角？|7 個|8 個|3 個|11 個|0＋3＋4＝7。
+1b-4
+18 − 9 − 4 ＝（ ）|5|13|9|4|9−4＝5。
+□ − 8 ＝ 7，□ 是多少？|15|1|14|16|7＋8＝15。
+有 16 顆糖，哥哥吃 7 顆，弟弟吃 5 顆，還剩幾顆？|4 顆|9 顆|11 顆|12 顆|16−7−5＝4。
+1b-5
+紅繩 15 公分，藍繩比紅繩短 6 公分，兩條接起來多長？|24 公分|9 公分|21 公分|36 公分|藍繩 9 公分，15＋9＝24。
+3 根 8 公分的木條接成一直線，共長幾公分？|24 公分|16 公分|11 公分|38 公分|8＋8＋8＝24。
+20 公分的紙條剪掉兩段，每段 6 公分，剩幾公分？|8 公分|14 公分|12 公分|32 公分|20−6−6＝8。
+1b-6
+比 99 多 1 的數是幾？|100|98|90|101|99＋1＝100。
+十位和個位數字相同，比 60 大、比 70 小的數是幾？|66|77|65|55|兩個數字都是 6。
+找規律：□、70、60、50|80|40|75|90|每次少 10。
+1b-7
+有 50 元，買兩枝各 18 元的筆，還剩幾元？|14 元|32 元|36 元|24 元|50−18−18＝14。
+用 10 元和 5 元硬幣付 35 元，5 元只用 1 個，要幾個 10 元？|3 個|4 個|2 個|6 個|35−5＝30。
+4 個 10 元和 3 個 5 元，共幾元？|55 元|45 元|43 元|70 元|40＋15＝55。
+1b-8
+25 ＋ 36 − 18 ＝（ ）|43|61|7|53|61−18＝43。
+□ ＋ 27 ＝ 63，□ 是多少？|36|90|46|44|63−27＝36。
+男生 34 人，女生比男生少 8 人，全班幾人？|60 人|26 人|76 人|42 人|女生 26 人，34＋26＝60。
+1b-9
+今天星期四，再過 10 天是星期幾？|星期日|星期六|星期一|星期三|過 7 天是星期四，再過 3 天。
+3 月 28 日再過 6 天是幾月幾日？（3 月有 31 天）|4 月 3 日|4 月 4 日|3 月 34 日|4 月 2 日|到 31 日是 3 天，再 3 天。
+2 週又 3 天一共幾天？|17 天|5 天|23 天|14 天|7＋7＋3＝17。`.split("\n").forEach(line => {
+      if (!line.includes("|")) { hardId = line; HARD[hardId] = []; return; }
+      const [q, ans, a, b, c, exp] = line.split("|");
+      HARD[hardId].push({ q, opts: [ans, a, b, c], ans, exp });
+    });
+    const hasPic = x => ["clock","clocks","coins","coinGroups","ruler","shapes","calendar","fraction"].some(k => x[k]);
+    Object.entries(HARD).forEach(([id, list]) => {
+      const basic = [...UNIT_BANK[id]].sort((a, b) => hasPic(b) - hasPic(a)).slice(0, 2);
+      UNIT_BANK[id] = [...basic, ...list];
+    });
+
+    const $ = id => document.getElementById(id);
+    let currentQuestions = [], answers = {}, score = 0, clearedCount = 0;
+
+    function load(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (_) { return fallback; }
+    }
+    function save(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+    }
+    const loadWrongBook = () => { const b = load(STORAGE_KEY, []); return Array.isArray(b) ? b : []; };
+
+    function removeWrongQuestion(key) {
+      save(STORAGE_KEY, loadWrongBook().filter(x => x.key !== key));
+      renderWrongBook();
+    }
+    function clearWrongBook() {
+      save(STORAGE_KEY, []);
+      clearedCount = 0;
+      renderWrongBook();
+    }
+    function renderWrongBook() {
+      const book = loadWrongBook();
+      $("wrong-summary").textContent = `目前錯題：${book.length} 題｜本輪已克服：${clearedCount} 題`;
+      $("wrong-list").innerHTML = book.map((x, i) => `<div class="wrong-item"><div><div class="wrong-meta">[${x.unitTitle}]・錯誤 ${x.count} 次</div><div style="font-weight:600">${x.q}</div><div style="font-size:13px">上次作答：${x.lastPicked}｜正確答案：${x.ans}<br>解析：${x.exp}</div></div><button class="btn" type="button" onclick="removeWrongQuestion(loadWrongBook()[${i}].key)">移除</button></div>`).join("") || "目前沒有錯題紀錄。";
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function questionsOf(id) {
+      const u = ALL_UNITS.find(x => x.id === id);
+      return UNIT_BANK[id].map(q => ({ ...q, term: u.term, unitTitle: `${u.termLabel}｜${u.text.split("：")[0]}`, key: `${id}::${q.q}` }));
+    }
+    function start(title, list) {
+      currentQuestions = list.map(q => ({ ...q, opts: q.opts[0] === "＞" ? q.opts : shuffle(q.opts) }));
+      answers = {};
+      score = 0;
+      clearedCount = 0;
+      $("practice-title").textContent = title;
+      renderWrongBook();
+      renderPractice();
+      $("practice-title").scrollIntoView({ behavior: "smooth" });
+    }
+    function startUnitPractice(id) {
+      const u = ALL_UNITS.find(x => x.id === id);
+      start(`單元練習：${u.termLabel}・${u.text}`, questionsOf(id));
+    }
+    function startMixedPractice() {
+      const ids = [...document.querySelectorAll(".scope-unit:checked")].map(el => el.value);
+      if (!ids.length) { alert("請至少勾選 1 個單元。"); return; }
+      const list = shuffle(ids.flatMap(questionsOf)).slice(0, Number($("mix-count").value));
+      start(`混合練習（共 ${list.length} 題）`, list);
+    }
+    function startWrongReview() {
+      const all = Object.keys(UNIT_BANK).flatMap(questionsOf);
+      const list = loadWrongBook().map(e => all.find(q => q.key === e.key)).filter(Boolean).map(q => ({ ...q, isWrongReview: true }));
+      if (!list.length) { alert("錯題本目前沒有可重練的題目。"); return; }
+      start(`錯題重練（共 ${list.length} 題）`, list);
+    }
+
+    function renderVisual(item) {
+      let html = "";
+      if (item.clock) html = clockSVG(item.clock.h, item.clock.m, item.clock.label);
+      else if (item.clocks) html = item.clocks.map(c => clockSVG(c.h, c.m, c.label)).join("");
+      else if (item.coins) html = coinsHTML(item.coins);
+      else if (item.coinGroups) html = item.coinGroups.map(g => `<div>${coinsHTML(g.list)}<div style="text-align:center;font-size:12px">${g.label}</div></div>`).join("");
+      else if (item.ruler) html = rulerSVG(item.ruler);
+      else if (item.shapes) html = item.shapes.map(s => shapeSVG(s.kind, s.label)).join("");
+      else if (item.calendar) html = calendarSVG(item.calendar);
+      else if (item.fraction) html = fractionSVG(item.fraction);
+      return html ? `<div class="visual-box">${html}</div>` : "";
+    }
+    function renderPractice() {
+      $("practice-score").textContent = `得分：${score} / ${currentQuestions.length}`;
+      $("practice-list").innerHTML = currentQuestions.map((item, i) => {
+        const chosen = answers[i], done = chosen !== undefined;
+        const opts = item.opts.map((o, j) => `<button type="button" class="opt-btn${done && o === item.ans ? " ok" : done && o === chosen ? " bad" : ""}" ${done ? "disabled" : ""} onclick="pickAns(${i},${j})">${o}</button>`).join("");
+        const fb = done ? `<div style="margin-top:8px">${chosen === item.ans ? "✅ 答對了！" : "❌ 答錯了（已加入錯題本）。"} ${item.exp}</div>` : "";
+        return `<div class="q-card"><div class="stat-term">[${item.unitTitle}]</div><div style="font-weight:600">${i + 1}. ${item.q}</div>${renderVisual(item)}<div class="opt-grid">${opts}</div>${fb}</div>`;
+      }).join("");
+    }
+    function pickAns(i, j) {
+      if (answers[i] !== undefined) return;
+      const item = currentQuestions[i], picked = item.opts[j], ok = picked === item.ans;
+      answers[i] = picked;
+      recordTermStat(item.term, ok);
+      if (ok) {
+        score += 1;
+        if (item.isWrongReview) { clearedCount += 1; removeWrongQuestion(item.key); }
+      } else {
+        const book = loadWrongBook();
+        const old = book.find(x => x.key === item.key);
+        if (old) { old.count += 1; old.lastPicked = picked; }
+        else book.unshift({ key: item.key, unitTitle: item.unitTitle, q: item.q, ans: item.ans, exp: item.exp, lastPicked: picked, count: 1 });
+        save(STORAGE_KEY, book);
+        renderWrongBook();
+      }
+      renderPractice();
+    }
+
+    function renderTermList(containerId, term) {
+      $(containerId).innerHTML = TERMS[term].units.map(u => `<div class="unit-row"><div>${u.url ? `<a href="${u.url}" target="_blank" rel="noopener">${u.text}</a>` : u.text}</div><button class="btn" type="button" onclick="startUnitPractice('${u.id}')">單元練習</button></div>`).join("");
+    }
+    function setAllUnits(checked) {
+      document.querySelectorAll(".scope-unit").forEach(cb => cb.checked = checked);
+    }
+    function selectByTerm(term) {
+      document.querySelectorAll(".scope-unit").forEach(cb => cb.checked = cb.dataset.term === term);
+    }
+
+    ["1a", "1b", "2a", "2b"].forEach(t => renderTermList("term-" + t, t));
+    $("scope-units").innerHTML = Object.entries(TERMS).map(([t, info]) => `<div class="scope-group"><strong>${info.label}</strong>${info.units.map(u => `<label><input type="checkbox" class="scope-unit" data-term="${t}" value="${u.id}" ${t === "1a" ? "checked" : ""}> ${u.text.split("：")[0]}</label>`).join("")}</div>`).join("");
+    renderTermStats();
+    renderWrongBook();
+  </script>
+</body>
+</html>
