@@ -131,6 +131,7 @@
       <button class="small-btn" id="speakBtn"><span class="zh">🔊 朗讀題目</span></button>
       <button class="small-btn pink" id="hintBtn"><span class="zh">💡 給我提示</span></button>
       <button class="small-btn gray" id="zhToggle2">注音：關</button>
+      <button class="small-btn gray" id="homeQuizBtn"><span class="zh">🏠 回首頁</span></button>
     </div>
     <button class="big-btn green hidden" id="nextBtn"><span class="zh">下一題 ➜</span></button>
     <button class="big-btn blue hidden" id="finishBtn"><span class="zh">🎉 看成績</span></button>
@@ -576,6 +577,7 @@ $('againBtn').onclick = ()=>{
   startSession(mode);
 };
 $('homeBtn').onclick = ()=>{ showView('setup'); updateWrongBadge(); };
+$('homeQuizBtn').onclick = ()=>{ showView('setup'); updateWrongBadge(); };
 $('speakBtn').onclick = ()=> current && speak(current.speak || current.story);
 $('hintBtn').onclick = ()=> current && setFeedback('💡 '+current.hint, '');
 
